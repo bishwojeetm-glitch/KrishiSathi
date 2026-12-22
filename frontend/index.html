@@ -3,7 +3,15 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Krishi Sathi</title>
+    <title>Krishi Sathi — Nepal Agri-Tech Marketplace &amp; Equipment Rentals</title>
+    <meta name="description" content="Krishi Sathi is Nepal's trusted agri-tech marketplace to buy and sell fresh farm produce, seeds, fertilizers, and rent agricultural equipment directly." />
+    <meta name="keywords" content="Krishi Sathi, Nepal agriculture marketplace, buy seeds Nepal, farm produce, tractor rental Nepal, organic vegetables, fertilizers" />
+    <meta name="robots" content="index, follow" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Krishi Sathi — Nepal Agri-Tech Marketplace &amp; Equipment Rentals" />
+    <meta property="og:description" content="Buy and sell crops, seeds, fertilizers, and rent farm equipment directly across Nepal." />
+    <meta property="og:image" content="/logo.png" />
+    <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" type="image/png" href="/logo.png" />
     <!-- Fonts & Icons -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -21065,6 +21073,91 @@ const account = {
     window.renderGoogleSellerApps();
 })();
 </script>
+
+<script>
+(function () {
+    function slugify(str) {
+        return String(str || '').toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'item';
+    }
+    window.updateSeoRoute = function (path, title, desc) {
+        try {
+            if (path && window.location.pathname !== path) {
+                window.history.pushState({ path: path }, title || document.title, path);
+            }
+            if (title) {
+                document.title = title + ' | Krishi Sathi';
+                const ogTitle = document.querySelector('meta[property="og:title"]');
+                if (ogTitle) ogTitle.setAttribute('content', document.title);
+            }
+            if (desc) {
+                const md = document.querySelector('meta[name="description"]');
+                if (md) md.setAttribute('content', desc);
+                const ogDesc = document.querySelector('meta[property="og:description"]');
+                if (ogDesc) ogDesc.setAttribute('content', desc);
+            }
+        } catch (_) {}
+    };
+
+    // Wrap openProductDetail so clicking any product/image updates the URL
+    if (typeof window.openProductDetail === 'function') {
+        const origOpenPd = window.openProductDetail;
+        window.openProductDetail = function (id) {
+            const res = origOpenPd.apply(this, arguments);
+            try {
+                const p = (window.state && window.state.products || []).find(function (x) { return String(x.id) === String(id); });
+                if (p) {
+                    window.updateSeoRoute('/product/' + slugify(p.name) + '-' + p.id, p.name, (p.description || p.category || 'Buy on Krishi Sathi').slice(0, 155));
+                }
+            } catch (_) {}
+            return res;
+        };
+    }
+
+    // Wrap openBlogDetail if present
+    if (typeof window.openBlogDetail === 'function') {
+        const origOpenBlog = window.openBlogDetail;
+        window.openBlogDetail = function (id) {
+            const res = origOpenBlog.apply(this, arguments);
+            try {
+                const b = (window.state && window.state.blogs || []).find(function (x) { return String(x.id) === String(id); });
+                if (b) {
+                    window.updateSeoRoute('/blog/' + slugify(b.title), b.title, (b.desc || b.topic || 'Krishi Sathi Farming Guide').slice(0, 155));
+                }
+            } catch (_) {}
+            return res;
+        };
+    }
+
+    // Wrap navigateTo / scrollToSection so nav clicks update URL
+    if (typeof window.navigateTo === 'function') {
+        const origNav = window.navigateTo;
+        window.navigateTo = function (section) {
+            const res = origNav.apply(this, arguments);
+            const map = {
+                home: ['/', 'Home'],
+                marketplace: ['/marketplace', 'Marketplace'],
+                rent: ['/rent-equipment', 'Rent Equipment'],
+                blogs: ['/blogs', 'Blogs & Videos'],
+                about: ['/about', 'About Us'],
+                mission: ['/mission', 'Our Mission']
+            };
+            const info = map[section];
+            if (info) window.updateSeoRoute(info[0], info[1]);
+            return res;
+        };
+    }
+
+    // Handle browser Back / Forward buttons
+    window.addEventListener('popstate', function () {
+        const path = window.location.pathname;
+        if (path === '/' || path === '') {
+            if (typeof window.closeProductDetailPage === 'function') window.closeProductDetailPage();
+            document.title = 'Krishi Sathi — Nepal Agri-Tech Marketplace & Equipment Rentals';
+        }
+    });
+})();
+</script>
+
 <div id="react-root"></div>
 <script type="module" src="/src/main.jsx"></script>
 
