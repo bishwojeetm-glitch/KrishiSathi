@@ -1,0 +1,272 @@
+import { useEffect } from 'react';
+import { supabase } from './supabaseClient';
+
+const API_BASE = import.meta.env.VITE_API_BASE || '/api';
+const TOKEN_KEY = 'krishi_sathi_auth_token';
+
+async function apiRequest(path, options = {}) {
+  const token = localStorage.getItem(TOKEN_KEY);
+  const headers = {
+    'Content-Type': 'application/json',
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    ...(options.headers || {}),
+  };
+  const res = await fetch(`${API_BASE}${path}`, { ...options, headers });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(data.error || `Request failed (${res.status})`);
+  }
+  return data;
+}
+
+async function syncSupabaseUserToState(session) {
+  if (!session?.user || !window.state) return;
+  const authUser = session.user;
+  localStorage.setItem(TOKEN_KEY, session.access_token);
+
+  // Fetch or create profile in public.profiles
+  let { data: profile } = await supabase
+    .from('profiles')
+    .select('id, name, role, email, phone, location')
+    .eq('id', authUser.id)
+    .maybeSingle();
+
+  const pendingRole = localStorage.getItem('krishi_pending_oauth_role');
+  if (pendingRole) localStorage.removeItem('krishi_pending_oauth_role');
+
+  if (!profile) {
+    const assignedRole = pendingRole && pendingRole !== 'customer' ? pendingRole : 'customer';
+    const newProfile = {
+      id: authUser.id,
+      name: authUser.user_metadata?.full_name || authUser.user_metadata?.name || authUser.email?.split('@')[0] || 'Customer',
+      role: assignedRole,
+      email: authUser.email,
+      phone: authUser.phone || null,
+      location: null,
+    };
+    await supabase.from('profiles').upsert(newProfile);
+    profile = newProfile;
+  } else if (pendingRole && pendingRole !== 'customer' && profile.role === 'customer') {
+    await supabase.from('profiles').update({ role: pendingRole }).eq('id', authUser.id);
+    profile.role = pendingRole;
+  }
+
+  const role = (profile.role || 'customer').toLowerCase();
+  window.state.isLoggedIn = true;
+  window.state.role = role;
+  window.state.user = {
+    id: profile.id,
+    name: profile.name,
+    role,
+    identifier: profile.email || profile.phone || '',
+  };
+
+  if (typeof window.closeLoginModal === 'function') window.closeLoginModal();
+  if (typeof window.closeModal === 'function') {
+    window.closeModal('loginModal');
+    window.closeModal('registerModal');
+  }
+  if (typeof window.enterDashboard === 'function') window.enterDashboard(role);
+  if (typeof window.saveState === 'function') window.saveState();
+  if (typeof window.updateCartBadge === 'function') window.updateCartBadge();
+
+  if ((pendingRole && pendingRole !== 'customer') || (role !== 'customer' && role !== 'admin' && !localStorage.getItem('krishi_seller_profile_' + profile.id))) {
+    if (typeof window.openSellerOnboardingModal === 'function') {
+      window.openSellerOnboardingModal(profile);
+    }
+  }
+}
+
+export default function App() {
+  useEffect(() => {
+    const googleAuth = async (intendedRole = 'customer') => {
+      if (intendedRole) {
+        localStorage.setItem('krishi_pending_oauth_role', intendedRole);
+      }
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider: 'google',
+        options: {
+          redirectTo: window.location.origin,
+        },
+      });
+      if (error && typeof window.showToast === 'function') {
+        window.showToast(error.message || 'Google sign-in failed', 'ph-warning-circle');
+      }
+    };
+
+    window.krishiBackend = {
+      apiRequest,
+      supabase,
+      googleAuth,
+      bulkDeleteProducts: (ids) => apiRequest('/products/bulk-delete', { method: 'POST', body: JSON.stringify({ ids }) }),
+      initiatePayment: (payload) => apiRequest('/payments/initiate', { method: 'POST', body: JSON.stringify(payload) }),
+      getToken: () => localStorage.getItem(TOKEN_KEY),
+      setToken: (t) => (t ? localStorage.setItem(TOKEN_KEY, t) : localStorage.removeItem(TOKEN_KEY)),
+    };
+
+    // Wire email/phone login & register to backend -> Supabase
+    const origHandleLogin = window.handleLogin;
+    window.handleLogin = async function (e) {
+      e.preventDefault();
+      const idEl = document.getElementById('loginIdentifier');
+      const passEl = document.getElementById('loginPassword');
+      const identifier = idEl ? idEl.value.trim().toLowerCase() : '';
+      const password = passEl ? passEl.value : '';
+      if (!identifier || !password) return;
+
+      try {
+        const res = await apiRequest('/auth/login', {
+          method: 'POST',
+          body: JSON.stringify({ identifier, password }),
+        });
+        if (res?.token) {
+          localStorage.setItem(TOKEN_KEY, res.token);
+          if (window.state && res.user) {
+            window.state.isLoggedIn = true;
+            window.state.role = res.user.role;
+            window.state.user = {
+              id: res.user.id,
+              name: res.user.name,
+              role: res.user.role,
+              identifier: res.user.email || res.user.phone || identifier,
+            };
+            if (typeof window.closeLoginModal === 'function') window.closeLoginModal();
+            if (typeof window.enterDashboard === 'function') window.enterDashboard(res.user.role);
+            if (typeof window.saveState === 'function') window.saveState();
+            if (typeof window.showToast === 'function') window.showToast(`Welcome, ${res.user.name}!`);
+          }
+          return;
+        }
+      } catch (err) {
+        if (typeof window.showToast === 'function') {
+          window.showToast(err.message || 'Login failed', 'ph-warning-circle');
+        }
+        return;
+      }
+      if (typeof origHandleLogin === 'function') origHandleLogin(e);
+    };
+
+    const origHandleRegister = window.handleRegister;
+    window.handleRegister = async function (e) {
+      e.preventDefault();
+      const name = document.getElementById('regFullName')?.value?.trim() || 'User';
+      const identifier = document.getElementById('regIdentifier')?.value?.trim().toLowerCase() || '';
+      const password = document.getElementById('regPassword')?.value || '';
+      const confirm = document.getElementById('regConfirmPassword')?.value || '';
+      const role = document.getElementById('regRole')?.value || 'customer';
+      const location = document.getElementById('regDistrict')?.value?.trim() || null;
+
+      if (!identifier || !password) return;
+      if (confirm && password !== confirm) {
+        if (typeof window.showToast === 'function') window.showToast('Passwords do not match', 'ph-warning-circle');
+        return;
+      }
+
+      try {
+        const isEmail = identifier.includes('@');
+        const res = await apiRequest('/auth/register', {
+          method: 'POST',
+          body: JSON.stringify({
+            name,
+            email: isEmail ? identifier : undefined,
+            phone: !isEmail ? identifier : undefined,
+            password,
+            role,
+            location,
+          }),
+        });
+        if (res?.token) {
+          localStorage.setItem(TOKEN_KEY, res.token);
+          if (window.state && res.user) {
+            window.state.isLoggedIn = true;
+            window.state.role = res.user.role;
+            window.state.user = {
+              id: res.user.id,
+              name: res.user.name,
+              role: res.user.role,
+              identifier: res.user.email || res.user.phone || identifier,
+            };
+            if (typeof window.closeModal === 'function') window.closeModal('registerModal');
+            if (typeof window.enterDashboard === 'function') window.enterDashboard(res.user.role);
+            if (typeof window.saveState === 'function') window.saveState();
+            if (typeof window.showToast === 'function') window.showToast(`Account created! Welcome, ${res.user.name}!`);
+          }
+          return;
+        }
+      } catch (err) {
+        if (typeof window.showToast === 'function') {
+          window.showToast(err.message || 'Registration failed', 'ph-warning-circle');
+        }
+        return;
+      }
+      if (typeof origHandleRegister === 'function') origHandleRegister(e);
+    };
+
+    // Handle OAuth redirect callback & session changes
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      if (session) syncSupabaseUserToState(session);
+    });
+
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (session) syncSupabaseUserToState(session);
+    });
+
+    // Hydrate all data strictly from Supabase via backend
+    Promise.all([
+      apiRequest('/products').catch(() => []),
+      apiRequest('/blogs').catch(() => []),
+      apiRequest('/brands').catch(() => []),
+      apiRequest('/videos').catch(() => []),
+      apiRequest('/rent-equipment').catch(() => []),
+      apiRequest('/hero-slides').catch(() => []),
+    ]).then(([products, blogs, brands, videos, rentEquipment, heroSlides]) => {
+      if (!window.state) return;
+      window.state.products = Array.isArray(products) ? products : [];
+      window.state.blogs = Array.isArray(blogs) ? blogs : [];
+      window.state.brands = Array.isArray(brands) ? brands : [];
+      window.state.videos = Array.isArray(videos) ? videos : [];
+      window.state.rentEquipment = Array.isArray(rentEquipment) ? rentEquipment : [];
+      window.state.heroSlides = Array.isArray(heroSlides) ? heroSlides : [];
+
+      if (typeof window.renderMarketplace === 'function') window.renderMarketplace();
+      if (typeof window.renderHomeProducts === 'function') window.renderHomeProducts();
+      if (typeof window.renderLandingProducts === 'function') window.renderLandingProducts();
+      if (typeof window.renderBlogs === 'function') window.renderBlogs();
+      if (typeof window.renderBrands === 'function') window.renderBrands();
+      if (typeof window.renderVideos === 'function') window.renderVideos();
+      if (typeof window.renderRentEquipment === 'function') window.renderRentEquipment();
+      if (typeof window.updateHeroStats === 'function') window.updateHeroStats();
+      if (typeof window.animateStatNumbers === 'function') window.animateStatNumbers();
+    });
+
+    // Sync ksSaveList (videos, blogs, rent equipment) to Supabase via backend
+    if (typeof window.ksSaveList === 'function') {
+      const origKsSaveList = window.ksSaveList;
+      window.ksSaveList = function (key, list) {
+        origKsSaveList(key, list);
+        if (!Array.isArray(list) || list.length === 0) return;
+        const latest = list[0];
+        if (!latest || latest._syncedToSupabase) return;
+
+        let endpoint = null;
+        if (key === (window.KS_VIDEOS_KEY || 'krishi_videos_v1')) endpoint = '/videos';
+        else if (key === (window.KS_BLOGS_KEY || 'krishi_blogs_v1')) endpoint = '/blogs';
+        else if (key === (window.KS_RENT_KEY || 'krishi_rent_v1')) endpoint = '/rent-equipment';
+
+        if (endpoint) {
+          latest._syncedToSupabase = true;
+          apiRequest(endpoint, {
+            method: 'POST',
+            body: JSON.stringify(latest),
+          }).catch((err) => console.error(`Failed to sync ${endpoint} to Supabase:`, err));
+        }
+      };
+    }
+
+    return () => {
+      subscription.unsubscribe();
+    };
+  }, []);
+
+  return null;
+}
