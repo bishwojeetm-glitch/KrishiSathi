@@ -29,8 +29,9 @@ jobs:
       - name: Install & Build
         working-directory: frontend
         run: |
-          npm ci
+          npm install
           npx vite build --base=/KrishiSathi/
+          cp dist/index.html dist/404.html
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:
