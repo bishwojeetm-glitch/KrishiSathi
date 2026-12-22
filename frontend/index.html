@@ -21312,6 +21312,59 @@ const account = {
 })();
 </script>
 
+
+<script>
+(function () {
+    function toSlug(str) {
+        return String(str || '').toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'page';
+    }
+
+    // Wrap switchView (dashboard & admin tabs)
+    if (typeof window.switchView === 'function') {
+        const origSwitch = window.switchView;
+        window.switchView = function (view) {
+            const res = origSwitch.apply(this, arguments);
+            if (view && typeof window.updateSeoRoute === 'function') {
+                window.updateSeoRoute('/dashboard/' + toSlug(view), view.replace(/-/g, ' ').replace(/\b\w/g, function (c) { return c.toUpperCase(); }));
+            }
+            return res;
+        };
+    }
+
+    // Wrap filterHomeCategory & goToMarketplaceCategory
+    ['filterHomeCategory', 'goToMarketplaceCategory'].forEach(function (fn) {
+        if (typeof window[fn] === 'function') {
+            const orig = window[fn];
+            window[fn] = function (cat) {
+                const res = orig.apply(this, arguments);
+                if (typeof window.updateSeoRoute === 'function') {
+                    const slug = (!cat || cat === 'all') ? 'all' : toSlug(cat);
+                    window.updateSeoRoute('/category/' + slug, (!cat || cat === 'all') ? 'All Products' : cat);
+                }
+                return res;
+            };
+        }
+    });
+
+    // Global click listener for any nav link, category chip, tab, or action button with text/data-nav/data-view
+    document.addEventListener('click', function (e) {
+        const el = e.target.closest('a[data-nav], button[data-view], .asn-item, .home-cat-chip, .nav-links a, .ks-page-btn');
+        if (!el || typeof window.updateSeoRoute !== 'function') return;
+        const nav = el.getAttribute('data-nav') || el.getAttribute('data-view');
+        if (nav) {
+            window.updateSeoRoute('/' + toSlug(nav), el.textContent.trim() || nav);
+            return;
+        }
+        if (el.classList.contains('ks-page-btn') && !el.disabled) {
+            const txt = el.textContent.trim();
+            if (/^\d+$/.test(txt)) {
+                window.updateSeoRoute(window.location.pathname.replace(/\/page-\d+$/, '') + '/page-' + txt, 'Page ' + txt);
+            }
+        }
+    }, { passive: true });
+})();
+</script>
+
 <div id="react-root"></div>
 <script type="module" src="/src/main.jsx"></script>
 
