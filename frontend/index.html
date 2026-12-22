@@ -8523,6 +8523,55 @@
             cursor: pointer;
         }
 
+    
+        /* Browser-level DOM virtualization for off-screen cards */
+        .mp-card,
+        .ks-content-card,
+        .order-item {
+            content-visibility: auto;
+            contain-intrinsic-size: 320px;
+        }
+        .ks-pagination-bar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: center;
+            gap: 0.45rem;
+            margin: 1.25rem auto 0.5rem;
+            padding: 0.5rem;
+        }
+        .ks-page-btn {
+            min-width: 34px;
+            height: 34px;
+            padding: 0 0.65rem;
+            border-radius: 8px;
+            border: 1.5px solid var(--border);
+            background: var(--surface, #fff);
+            color: var(--text-primary);
+            font-size: 0.82rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+        .ks-page-btn:hover:not(:disabled) {
+            border-color: var(--green-500);
+            color: var(--green-700);
+        }
+        .ks-page-btn.active {
+            background: var(--green-600);
+            color: #fff;
+            border-color: var(--green-600);
+        }
+        .ks-page-btn:disabled {
+            opacity: 0.45;
+            cursor: not-allowed;
+        }
+        .ks-page-info {
+            font-size: 0.78rem;
+            color: var(--text-muted);
+            margin-left: 0.5rem;
+        }
+
     </style>
 
     <script type="application/ld+json">
@@ -21189,6 +21238,75 @@ const account = {
         if (path === '/' || path === '') {
             if (typeof window.closeProductDetailPage === 'function') window.closeProductDetailPage();
             document.title = 'Krishi Sathi — Nepal Agri-Tech Marketplace & Equipment Rentals';
+        }
+    });
+})();
+</script>
+
+
+<script>
+(function () {
+    const PAGE_SIZE = 12;
+    const pageState = {};
+
+    window.applyVirtualPagination = function (containerId, page) {
+        const container = document.getElementById(containerId);
+        if (!container) return;
+        const cards = Array.from(container.children).filter(function (el) {
+            return el.classList && (el.classList.contains('mp-card') || el.classList.contains('ks-content-card'));
+        });
+        const total = cards.length;
+        const barId = containerId + '_pager';
+        let bar = document.getElementById(barId);
+
+        if (total <= PAGE_SIZE) {
+            cards.forEach(function (c) { c.style.display = ''; });
+            if (bar) bar.innerHTML = '';
+            return;
+        }
+
+        const totalPages = Math.ceil(total / PAGE_SIZE);
+        const cur = Math.min(Math.max(1, page || pageState[containerId] || 1), totalPages);
+        pageState[containerId] = cur;
+
+        const start = (cur - 1) * PAGE_SIZE;
+        const end = start + PAGE_SIZE;
+        cards.forEach(function (c, idx) {
+            c.style.display = (idx >= start && idx < end) ? '' : 'none';
+        });
+
+        if (!bar) {
+            bar = document.createElement('div');
+            bar.id = barId;
+            bar.className = 'ks-pagination-bar';
+            container.parentNode.insertBefore(bar, container.nextSibling);
+        }
+
+        let html = '<button type="button" class="ks-page-btn" ' + (cur <= 1 ? 'disabled' : '') + ' onclick="applyVirtualPagination(\'' + containerId + '\',' + (cur - 1) + ')">&laquo; Prev</button>';
+        for (let i = 1; i <= totalPages; i++) {
+            if (totalPages > 7 && i > 2 && i < totalPages - 1 && Math.abs(i - cur) > 1) {
+                if (i === 3 || i === totalPages - 2) html += '<span class="ks-page-info">…</span>';
+                continue;
+            }
+            html += '<button type="button" class="ks-page-btn' + (i === cur ? ' active' : '') + '" onclick="applyVirtualPagination(\'' + containerId + '\',' + i + ')">' + i + '</button>';
+        }
+        html += '<button type="button" class="ks-page-btn" ' + (cur >= totalPages ? 'disabled' : '') + ' onclick="applyVirtualPagination(\'' + containerId + '\',' + (cur + 1) + ')">Next &raquo;</button>';
+        html += '<span class="ks-page-info">Showing ' + (start + 1) + '–' + Math.min(end, total) + ' of ' + total + ' (Page ' + cur + ' of ' + totalPages + ')</span>';
+        bar.innerHTML = html;
+    };
+
+    ['renderMarketplace', 'renderHomeProducts', 'renderEnhancedMarketplace'].forEach(function (fnName) {
+        if (typeof window[fnName] === 'function') {
+            const orig = window[fnName];
+            window[fnName] = function () {
+                const res = orig.apply(this, arguments);
+                setTimeout(function () {
+                    ['marketplaceGrid', 'homeProductsGrid', 'enhancedMarketplaceGrid'].forEach(function (id) {
+                        window.applyVirtualPagination(id);
+                    });
+                }, 0);
+                return res;
+            };
         }
     });
 })();
