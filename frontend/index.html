@@ -14835,6 +14835,29 @@
                     paymentMethod: method,
                     paymentInfo: paymentInfo,
                 });
+                try {
+                    const tok = localStorage.getItem('krishi_sathi_auth_token');
+                    if (tok) {
+                        fetch('/api/orders', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + tok },
+                            body: JSON.stringify({
+                                product: p.name,
+                                quantity: item.quantity,
+                                unit: p.unit,
+                                price: p.price,
+                                total: p.price * item.quantity,
+                                buyer: buyer,
+                                buyer_role: state.role,
+                                seller: p.seller || 'Unknown',
+                                status: status || 'paid',
+                                date: now.toISOString().slice(0, 10),
+                                payment_method: method,
+                                payment_info: paymentInfo
+                            })
+                        }).catch(function () {});
+                    }
+                } catch (_) {}
                 orderCount++;
             });
             state.cart = [];

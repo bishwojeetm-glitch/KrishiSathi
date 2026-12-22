@@ -477,7 +477,12 @@ app.get('/api/blogs', async (_req, res) => {
 
 app.post('/api/blogs', authenticateToken, async (req, res) => {
   const client = req.user.supabaseToken ? createScopedClient(req.user.supabaseToken) : supabase;
-  const { data, error } = await client.from('blogs').insert({ ...req.body, author_id: req.user.id }).select().single();
+  const { title, topic, date, desc, image } = req.body || {};
+  const { data, error } = await client
+    .from('blogs')
+    .insert({ title, topic, date: date || new Date().toISOString().slice(0, 10), desc, image })
+    .select()
+    .single();
   if (error) return res.status(400).json({ error: error.message });
   res.status(201).json(data);
 });
@@ -561,13 +566,23 @@ app.get('/api/orders', authenticateToken, async (req, res) => {
 
 app.post('/api/orders', authenticateToken, async (req, res) => {
   const client = req.user.supabaseToken ? createScopedClient(req.user.supabaseToken) : supabase;
+  const { product, quantity, unit, price, total, buyer, buyer_role, seller, status, date, payment_method, payment_info } = req.body || {};
   const { data, error } = await client
     .from('orders')
     .insert({
-      ...req.body,
+      product,
+      quantity,
+      unit,
+      price,
+      total,
+      buyer: buyer || req.user.name,
       buyer_id: req.user.id,
-      buyer: req.body.buyer || req.user.name,
-      status: req.body.status || 'Pending',
+      buyer_role: buyer_role || req.user.role,
+      seller: seller || 'Unknown',
+      status: status || 'Pending',
+      date: date || new Date().toISOString().slice(0, 10),
+      payment_method: payment_method || 'cod',
+      payment_info: payment_info || '',
     })
     .select()
     .single();
