@@ -17867,6 +17867,11 @@ const account = {
                 showToast('Please fill name, phone, address and duration.', 'ph-warning-circle');
                 return;
             }
+            if (!state.isLoggedIn) {
+                showToast('Please login to confirm your rental request.', 'ph-sign-in');
+                if (typeof openModal === 'function') openModal('loginModal');
+                return;
+            }
             let reqs = [];
             try { reqs = JSON.parse(localStorage.getItem('krishi_rent_requests') || '[]'); } catch (e) {}
             reqs.unshift({
