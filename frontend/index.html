@@ -8507,7 +8507,33 @@
             margin-bottom: 1rem !important;
         }
 
+    
+        /* Product image zoom on hover */
+        .mp-card .img-box {
+            overflow: hidden !important;
+        }
+        .mp-card .img-box img {
+            transition: transform 0.35s cubic-bezier(0.25, 0.46, 0.45, 0.94) !important;
+            will-change: transform;
+        }
+        .mp-card:hover .img-box img {
+            transform: scale(1.09) !important;
+        }
+        .ks-content-card.blog-card {
+            cursor: pointer;
+        }
+
     </style>
+
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "WebSite",
+      "name": "Krishi Sathi",
+      "url": "https://krishi-sathi-fullstack.onrender.com/",
+      "description": "Nepal's agri-tech marketplace for fresh produce, seeds, fertilizers, and equipment rentals."
+    }
+    </script>
 </head>
 <body>
 
@@ -21148,6 +21174,16 @@ const account = {
     }
 
     // Handle browser Back / Forward buttons
+    
+    document.addEventListener('click', function (e) {
+        const card = e.target.closest('.ks-content-card.blog-card');
+        if (!card) return;
+        const btn = card.querySelector('.blog-see-more, button[onclick*="openBlog"], a[onclick*="openBlog"]');
+        if (btn && e.target !== btn && !btn.contains(e.target)) {
+            btn.click();
+        }
+    });
+
     window.addEventListener('popstate', function () {
         const path = window.location.pathname;
         if (path === '/' || path === '') {

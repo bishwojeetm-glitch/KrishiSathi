@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://krishi-sathi-fullstack.onrender.com/sitemap.xml
