@@ -530,63 +530,125 @@
             grid-template-columns: none;
         }
 
-        /* Brand spotlight marquee (right → left) + translucent cards */
+        /* Brand spotlight smooth marquee (right → left) + refined glass cards */
         .brand-spotlight {
             overflow: hidden;
         }
         .brand-spotlight-track-wrap {
             overflow: hidden;
             width: 100%;
-            mask-image: linear-gradient(to right, transparent, #000 4%, #000 96%, transparent);
-            -webkit-mask-image: linear-gradient(to right, transparent, #000 4%, #000 96%, transparent);
+            padding: 0.45rem 0 0.75rem;
+            mask-image: linear-gradient(to right, transparent, #000 5%, #000 95%, transparent);
+            -webkit-mask-image: linear-gradient(to right, transparent, #000 5%, #000 95%, transparent);
         }
         .brand-spotlight-track {
             display: flex;
             flex-wrap: nowrap;
-            gap: 1rem;
+            align-items: stretch;
+            gap: 1.1rem;
             width: max-content;
-            animation: brandMarquee 55s linear infinite;
+            animation: brandMarquee 42s linear infinite;
             will-change: transform;
             backface-visibility: hidden;
-            transform: translateZ(0);
+            transform: translate3d(0, 0, 0);
         }
-        .brand-spotlight-track:hover {
+        .brand-spotlight-track-wrap:hover .brand-spotlight-track {
             animation-play-state: paused;
         }
         @keyframes brandMarquee {
-            0% { transform: translate3d(0,0,0); }
-            100% { transform: translate3d(-50%,0,0); }
+            0% { transform: translate3d(0, 0, 0); }
+            100% { transform: translate3d(-50%, 0, 0); }
         }
         @media (prefers-reduced-motion: reduce) {
             .brand-spotlight-track { animation: none; }
         }
         .brand-spotlight .brand-card,
         .brand-spotlight-track .brand-card {
-            flex: 0 0 var(--brand-card-min, 160px);
-            width: var(--brand-card-min, 160px);
-            min-width: var(--brand-card-min, 160px);
-            height: var(--brand-card-height, 160px);
+            flex: 0 0 210px;
+            width: 210px;
+            min-width: 210px;
+            height: auto;
+            min-height: 156px;
             aspect-ratio: unset !important;
-            background: rgba(255, 255, 255, 0.32);
-            backdrop-filter: blur(10px);
-            -webkit-backdrop-filter: blur(10px);
-            border-radius: 12px;
-            border: 1px solid rgba(255,255,255,0.35);
-            box-shadow: none;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 0.35rem;
+            padding: 1.15rem 1rem;
+            background: linear-gradient(155deg, rgba(255, 255, 255, 0.78), rgba(240, 253, 244, 0.58));
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border-radius: 18px;
+            border: 1px solid rgba(34, 197, 94, 0.22);
+            box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
+            transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1),
+                        box-shadow 0.38s cubic-bezier(0.22, 1, 0.36, 1),
+                        border-color 0.38s ease,
+                        background 0.38s ease;
+            position: relative;
+            overflow: hidden;
+        }
+        .brand-spotlight .brand-card::before,
+        .brand-spotlight-track .brand-card::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: radial-gradient(circle at 50% 0%, rgba(34, 197, 94, 0.14), transparent 65%);
+            opacity: 0;
+            transition: opacity 0.38s ease;
+            pointer-events: none;
+        }
+        .brand-spotlight .brand-card:hover,
+        .brand-spotlight-track .brand-card:hover {
+            transform: translateY(-5px) scale(1.025);
+            border-color: rgba(34, 197, 94, 0.55);
+            box-shadow: 0 14px 32px rgba(22, 163, 74, 0.18);
+        }
+        .brand-spotlight .brand-card:hover::before,
+        .brand-spotlight-track .brand-card:hover::before {
+            opacity: 1;
         }
         [data-theme="dark"] .brand-spotlight .brand-card,
         [data-theme="dark"] .brand-spotlight-track .brand-card {
-            background: rgba(30, 30, 30, 0.35);
-            border: 1px solid rgba(255,255,255,0.08);
+            background: linear-gradient(155deg, rgba(30, 41, 35, 0.82), rgba(18, 22, 20, 0.88));
+            border: 1px solid rgba(255, 255, 255, 0.09);
+            box-shadow: 0 10px 26px rgba(0, 0, 0, 0.28);
+        }
+        [data-theme="dark"] .brand-spotlight .brand-card:hover,
+        [data-theme="dark"] .brand-spotlight-track .brand-card:hover {
+            border-color: rgba(74, 222, 128, 0.5);
+            box-shadow: 0 16px 34px rgba(34, 197, 94, 0.18);
         }
         .brand-spotlight .brand-card img,
         .brand-spotlight-track .brand-card img,
         .brand-live-preview-grid .brand-card img {
+            width: 84px !important;
+            height: 58px !important;
+            object-fit: cover !important;
+            margin: 0 auto 0.4rem !important;
             border: none !important;
             outline: none !important;
-            box-shadow: none !important;
-            background: transparent !important;
-            border-radius: 0 !important;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18) !important;
+            background: rgba(255, 255, 255, 0.06) !important;
+            border-radius: 12px !important;
+            transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .brand-spotlight .brand-card:hover img,
+        .brand-spotlight-track .brand-card:hover img {
+            transform: scale(1.06);
+        }
+        .brand-spotlight .brand-card .brand-name,
+        .brand-spotlight-track .brand-card .brand-name {
+            font-size: 0.92rem;
+            font-weight: 700;
+            line-height: 1.25;
+            letter-spacing: -0.01em;
+        }
+        .brand-spotlight .brand-card .brand-tag,
+        .brand-spotlight-track .brand-card .brand-tag {
+            font-size: 0.73rem;
+            opacity: 0.78;
         }
         .brand-live-preview-grid .brand-card {
             border-radius: 2px;
@@ -859,10 +921,10 @@
             cursor: default;
         }
 
-        /* Unified vertical column: all content below Shop Marketplace */
+        /* Unified vertical column: lesser side spacing, consistent across all sections */
         :root {
-            --content-max: 1280px;
-            --content-gutter: clamp(1.5rem, 5vw, 3rem);
+            --content-max: 1480px;
+            --content-gutter: clamp(0.85rem, 2vw, 1.5rem);
             --vid-card-min: 240px;
             --vid-thumb-h: 140px;
             --vid-thumb-aspect: 16 / 9;
@@ -2007,19 +2069,27 @@
             background-size: cover;
             background-position: center 30%;
             opacity: 0;
-            transition: opacity 0.8s ease;
+            transform: scale(1.06);
+            transition: opacity 0.95s cubic-bezier(0.22, 1, 0.36, 1), transform 1.2s cubic-bezier(0.22, 1, 0.36, 1);
             display: flex;
             align-items: center;
+            overflow: hidden;
         }
         .hero-slide.active {
             opacity: 1;
             z-index: 1;
+            transform: scale(1);
+            animation: heroKenBurns 12s ease-in-out infinite alternate;
+        }
+        @keyframes heroKenBurns {
+            0% { transform: scale(1); }
+            100% { transform: scale(1.07); }
         }
         .hero-slide::after {
             content: '';
             position: absolute;
             inset: 0;
-            background: var(--hero-overlay);
+            background: linear-gradient(105deg, rgba(6, 20, 12, 0.86) 0%, rgba(8, 32, 18, 0.62) 48%, rgba(6, 18, 12, 0.32) 100%);
             z-index: 0;
         }
 
@@ -3762,11 +3832,13 @@
             box-shadow: 0 4px 20px rgba(0,0,0,0.25);
         }
         .hero-dots button {
-            transition: transform 0.25s ease, background 0.25s ease, width 0.25s ease;
+            transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), background 0.3s ease, width 0.35s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.3s ease;
         }
         .hero-dots button.active {
-            width: 22px;
-            border-radius: 6px;
+            width: 34px;
+            border-radius: 999px;
+            background: linear-gradient(90deg, #22c55e, #eab308);
+            box-shadow: 0 0 12px rgba(34, 197, 94, 0.55);
         }
 
         .stats-banner .stat-mini {
@@ -9353,11 +9425,11 @@
                     <div class="admin-field-row">
                         <div class="admin-field">
                             <label for="rentPrice"><i class="ph ph-currency-circle-dollar"></i> Rental rate *</label>
-                            <input type="text" id="rentPrice" placeholder="e.g. ₹1500 / day or ₹800 / hour" />
+                            <input type="text" id="rentPrice" placeholder="e.g. रू 1500 / day or रू 800 / hour" />
                         </div>
                         <div class="admin-field">
                             <label for="rentDeposit"><i class="ph ph-hand-holding-usd"></i> Security deposit</label>
-                            <input type="text" id="rentDeposit" placeholder="e.g. ₹5000 refundable" />
+                            <input type="text" id="rentDeposit" placeholder="e.g. रू 5000 refundable" />
                         </div>
                     </div>
                     <div class="admin-field-row">
@@ -10097,7 +10169,7 @@
                 <div id="checkoutSummary"></div>
                 <div class="order-summary-total">
                     <span>Total</span>
-                    <span id="checkoutTotal" style="color:var(--green-700);font-size:1rem;">₹0</span>
+                    <span id="checkoutTotal" style="color:var(--green-700);font-size:1rem;">रू 0</span>
                 </div>
             </div>
             <div id="deliveryLocationBar" style="background:var(--surface-2);border-radius:var(--radius-sm);padding:0.65rem 0.8rem;margin-bottom:0.65rem;border:1px solid var(--border);">
@@ -10151,7 +10223,7 @@
             <div class="pd-page-info">
                 <span class="pd-category" id="pdCategory">Category</span>
                 <h2 class="pd-title" id="pdName">Product Name</h2>
-                <p class="pd-price" id="pdPrice">₹0 <span>/unit</span></p>
+                <p class="pd-price" id="pdPrice">रू 0 <span>/unit</span></p>
                 <div class="pd-page-details">
                     <div class="pd-row"><span>Minimum Order</span><span id="pdMOQ">-</span></div>
                     <div class="pd-row"><span>Location</span><span id="pdLocation">-</span></div>
@@ -10242,7 +10314,7 @@
                         </div>
                         <div class="edit-row-2">
                             <div class="form-group">
-                                <label>Price (NPR / ₹) <span class="req">*</span></label>
+                                <label>Price (NPR / Rs ) <span class="req">*</span></label>
                                 <input type="number" id="editPrice" required min="0.01" step="0.01" placeholder="e.g. 62" />
                             </div>
                             <div class="form-group">
@@ -10256,13 +10328,13 @@
                                 <select id="editDiscountType" onchange="(function(){var t=document.getElementById('editDiscountType').value;document.getElementById('editDiscountPercent').style.display=t==='percent'?'':'none';document.getElementById('editDiscountAmount').style.display=t==='amount'?'':'none';})()">
                                     <option value="">No discount</option>
                                     <option value="percent">Percent %</option>
-                                    <option value="amount">Fixed amount ₹</option>
+                                    <option value="amount">Fixed amount रू </option>
                                 </select>
                             </div>
                             <div class="form-group">
                                 <label>Discount value</label>
                                 <input type="number" id="editDiscountPercent" min="0" max="100" step="0.1" placeholder="% off" style="display:none;width:100%;" />
-                                <input type="number" id="editDiscountAmount" min="0" step="0.01" placeholder="₹ off" style="display:none;width:100%;" />
+                                <input type="number" id="editDiscountAmount" min="0" step="0.01" placeholder="Rs off" style="display:none;width:100%;" />
                             </div>
                         </div>
                         <div class="edit-row-2">
@@ -10470,7 +10542,7 @@
                 noReviews: 'No reviews yet',
                 discount: 'Discount',
                 percentOff: '% off',
-                amountOff: '₹ off',
+                amountOff: 'Rs off',
             },
             ne: {
                 home: '',
@@ -10551,7 +10623,7 @@
                 noReviews: '   ',
                 discount: '',
                 percentOff: '% ',
-                amountOff: '₹ ',
+                amountOff: 'Rs ',
             }
         };
 
@@ -11714,8 +11786,8 @@
                                 <div id="quickCartSummary">${state.cart.length === 0 ? '<p class="text-muted">Your cart is empty.</p>' :
                                     state.cart.map(item => {
                                         const p = state.products.find(x => x.id === item.productId);
-                                        return p ? `<div style="display:flex;justify-content:space-between;font-size:0.8rem;padding:0.15rem 0;border-bottom:1px solid var(--border);"><span>${item.quantity} × ${p.name}</span><span>₹${(p.price*item.quantity).toLocaleString()}</span></div>` : '';
-                                    }).join('') + `<div style="font-weight:500;padding-top:0.3rem;border-top:2px solid var(--border);margin-top:0.1rem;">Total: ₹${getCartTotal().toLocaleString()}</div>`
+                                        return p ? `<div style="display:flex;justify-content:space-between;font-size:0.8rem;padding:0.15rem 0;border-bottom:1px solid var(--border);"><span>${item.quantity} × ${p.name}</span><span>रू ${(p.price*item.quantity).toLocaleString()}</span></div>` : '';
+                                    }).join('') + `<div style="font-weight:500;padding-top:0.3rem;border-top:2px solid var(--border);margin-top:0.1rem;">Total: रू ${getCartTotal().toLocaleString()}</div>`
                                 }</div>
                                 <div style="display:flex;gap:0.4rem;margin-top:0.4rem;flex-wrap:wrap;">
                                     <button class="btn-primary" onclick="switchView('marketplace')"><i class="ph ph-storefront"></i> Browse</button>
@@ -12088,8 +12160,8 @@
             const idx = typeof cardIndex === 'number' ? cardIndex : 0;
             const priceInfo = window.getProductDisplayPrice(p);
             const priceHtml = priceInfo.hasDiscount
-                ? `<span class="price-old">₹${priceInfo.original.toLocaleString()}</span>₹${priceInfo.final.toLocaleString()} <span>/${p.unit || 'unit'}</span><span class="discount-badge">${priceInfo.badge}</span>`
-                : `₹${priceInfo.final.toLocaleString()} <span>/${p.unit || 'unit'}</span>`;
+                ? `<span class="price-old">रू ${priceInfo.original.toLocaleString()}</span>रू ${priceInfo.final.toLocaleString()} <span>/${p.unit || 'unit'}</span><span class="discount-badge">${priceInfo.badge}</span>`
+                : `रू ${priceInfo.final.toLocaleString()} <span>/${p.unit || 'unit'}</span>`;
             return `
                     <div class="mp-card reveal" data-id="${p.id}" style="--i:${idx};cursor:pointer;" onclick="openProductDetail(${p.id})" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openProductDetail(${p.id});}">
                         <div class="img-box" title="View details">
@@ -12122,7 +12194,7 @@
             } else if (mode === 'amount' && p.discountAmount != null && Number(p.discountAmount) > 0) {
                 const amt = Math.max(0, Number(p.discountAmount));
                 final = Math.max(0, Math.round((original - amt) * 100) / 100);
-                badge = '−₹' + amt.toLocaleString();
+                badge = '−Rs ' + amt.toLocaleString();
                 hasDiscount = final < original;
             }
             return { original, final, badge, hasDiscount };
@@ -12158,14 +12230,14 @@
             }
             const qty = prompt(`Quantity to request (${p.unit}):`, p.moq || '10');
             if (!qty) return;
-            const offer = prompt(`Your offer price per ${p.unit} (listed ₹${p.price}):`, p.price);
+            const offer = prompt(`Your offer price per ${p.unit} (listed रू ${p.price}):`, p.price);
             if (offer === null) return;
             const offerPrice = parseFloat(offer);
             if (isNaN(offerPrice) || offerPrice <= 0) {
                 showToast('Invalid offer price.', 'ph-warning-circle');
                 return;
             }
-            const note = prompt('Message to farmer (optional):', `Interested in bulk ${qty} ${p.unit} at ₹${offerPrice}`);
+            const note = prompt('Message to farmer (optional):', `Interested in bulk ${qty} ${p.unit} at रू ${offerPrice}`);
             const orderId = state.nextId++;
             const buyerName = state.user.name || 'Dealer';
             state.orders.push({
@@ -12185,13 +12257,13 @@
                 date: new Date().toISOString().slice(0, 10),
                 productId: p.id,
                 paymentMethod: 'negotiate',
-                paymentInfo: `Offer ₹${offerPrice}/${p.unit}`,
+                paymentInfo: `Offer रू ${offerPrice}/${p.unit}`,
             });
             if (!state.negotiateChats) state.negotiateChats = {};
             state.negotiateChats[orderId] = [{
                 from: buyerName,
                 role: 'dealer',
-                text: note || `Offer: ₹${offerPrice}/${p.unit} for ${qty} ${p.unit} (listed ₹${p.price})`,
+                text: note || `Offer: रू ${offerPrice}/${p.unit} for ${qty} ${p.unit} (listed रू ${p.price})`,
                 time: new Date().toLocaleTimeString()
             }];
             saveState();
@@ -12278,7 +12350,7 @@
                         onclick="closeGlobalSearch();collapseHomeSearch();openProductDetail(${p.id})">
                         <i class="ph ph-package" style="color:var(--green-600);"></i>
                         <span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(p.name)}</span>
-                        <span class="text-muted" style="font-size:0.72rem;">₹${Number(p.price).toLocaleString()}</span>
+                        <span class="text-muted" style="font-size:0.72rem;">रू ${Number(p.price).toLocaleString()}</span>
                     </button>`;
                 });
             }
@@ -12432,8 +12504,8 @@
             nameEl.textContent = p.name;
             const dp = (typeof window.getProductDisplayPrice === 'function') ? window.getProductDisplayPrice(p) : { final: Number(p.price)||0, original: Number(p.price)||0, hasDiscount: false, badge: '' };
             priceEl.innerHTML = dp.hasDiscount
-                ? `<span style="text-decoration:line-through;opacity:0.65;font-size:0.85em;margin-right:0.35rem;">₹${dp.original.toLocaleString()}</span>₹${dp.final.toLocaleString()} <span>/${p.unit || 'unit'}</span> <span class="discount-badge">${dp.badge}</span>`
-                : `₹${dp.final.toLocaleString()} <span>/${p.unit || 'unit'}</span>`;
+                ? `<span style="text-decoration:line-through;opacity:0.65;font-size:0.85em;margin-right:0.35rem;">रू ${dp.original.toLocaleString()}</span>रू ${dp.final.toLocaleString()} <span>/${p.unit || 'unit'}</span> <span class="discount-badge">${dp.badge}</span>`
+                : `रू ${dp.final.toLocaleString()} <span>/${p.unit || 'unit'}</span>`;
             descEl.textContent = p.description || 'No description available.';
             moqEl.textContent = p.moq || '—';
             locEl.textContent = p.location || 'Nepal';
@@ -12713,6 +12785,13 @@
             showToast('"' + p.name + '" updated successfully!');
             saveState();
 
+            if (window.krishiBackend && typeof window.krishiBackend.apiRequest === 'function') {
+                window.krishiBackend.apiRequest('/products/' + encodeURIComponent(p.id), {
+                    method: 'PUT',
+                    body: JSON.stringify(p),
+                }).catch(err => console.error('Failed to update product in Supabase:', err));
+            }
+
             const activeView = document.querySelector('.view-container.active');
             if (activeView && activeView.id === 'view-marketplace') {
                 renderEnhancedMarketplace();
@@ -12740,6 +12819,12 @@
                 state.products.splice(idx, 1);
                 showToast(` "${name}" deleted.`);
                 saveState();
+
+                if (window.krishiBackend && typeof window.krishiBackend.apiRequest === 'function') {
+                    window.krishiBackend.apiRequest('/products/' + encodeURIComponent(productId), {
+                        method: 'DELETE',
+                    }).catch(err => console.error('Failed to delete product in Supabase:', err));
+                }
 
                 const activeView = document.querySelector('.view-container.active');
                 if (activeView && activeView.id === 'view-marketplace') {
@@ -12968,7 +13053,7 @@
             state.negotiateChats[orderId].push({
                 from: state.user.name || 'Farmer',
                 role: state.role,
-                text: `✅ Accepted offer ₹${o.price}/${o.unit} for ${o.quantity} ${o.unit}.`,
+                text: `✅ Accepted offer रू ${o.price}/${o.unit} for ${o.quantity} ${o.unit}.`,
                 time: new Date().toLocaleTimeString()
             });
             showToast(t('accepted'));
@@ -13981,7 +14066,7 @@
                                     <input type="text" id="sellName" placeholder="e.g. Organic Basmati Rice" required style="width:100%;padding:0.35rem 0.6rem;border:1.5px solid var(--border);border-radius:var(--radius-sm);background:var(--input-bg);color:var(--text-primary);font-size:0.8rem;font-family:inherit;outline:none;transition:var(--transition);" />
                                 </div>
                                 <div class="form-group sell-field">
-                                    <label><i class="ph ph-currency-circle-dollar"></i> Price (₹) <span class="req">*</span></label>
+                                    <label><i class="ph ph-currency-circle-dollar"></i> Price (Rs ) <span class="req">*</span></label>
                                     <input type="number" id="sellPrice" placeholder="e.g. 85" required min="1" step="0.01" style="width:100%;padding:0.35rem 0.6rem;border:1.5px solid var(--border);border-radius:var(--radius-sm);background:var(--input-bg);color:var(--text-primary);font-size:0.8rem;font-family:inherit;outline:none;transition:var(--transition);" />
                                 </div>
                                 <div class="form-group sell-field">
@@ -14011,12 +14096,12 @@
                                         <select id="sellDiscountType" onchange="toggleSellDiscountFields()" style="padding:0.4rem 0.7rem;border:1.5px solid var(--border);border-radius:var(--radius-sm);background:var(--input-bg);color:var(--text-primary);font-size:0.82rem;min-width:150px;">
                                             <option value="">No discount</option>
                                             <option value="percent">Percent off (%)</option>
-                                            <option value="amount">Fixed amount (₹)</option>
+                                            <option value="amount">Fixed amount (Rs )</option>
                                         </select>
                                         <input type="number" id="sellDiscountPercent" min="0" max="100" step="0.1" placeholder="e.g. 10" title="Percent off" style="display:none;width:120px;padding:0.4rem 0.7rem;border:1.5px solid var(--green-400);border-radius:var(--radius-sm);background:var(--input-bg);color:var(--text-primary);font-size:0.82rem;" />
                                         <span id="sellDiscountPercentHint" style="display:none;font-size:0.75rem;color:var(--text-muted);">% OFF</span>
                                         <input type="number" id="sellDiscountAmount" min="0" step="0.01" placeholder="e.g. 50" title="Rupees off" style="display:none;width:120px;padding:0.4rem 0.7rem;border:1.5px solid var(--green-400);border-radius:var(--radius-sm);background:var(--input-bg);color:var(--text-primary);font-size:0.82rem;" />
-                                        <span id="sellDiscountAmountHint" style="display:none;font-size:0.75rem;color:var(--text-muted);">₹ OFF</span>
+                                        <span id="sellDiscountAmountHint" style="display:none;font-size:0.75rem;color:var(--text-muted);">Rs OFF</span>
                                     </div>
                                 </div>
                                 <div class="form-group sell-field">
@@ -14100,7 +14185,7 @@
                 <div class="list-item">
                     <div class="item-main">
                         <span class="title">${p.image && p.image.length < 4 ? p.image + ' ' : ''}${p.name}</span>
-                        <span class="sub">₹${p.price} / ${p.unit} · Stock ${p.stock} · ${p.listingType || 'retail'} · ${p.category || ''}</span>
+                        <span class="sub">रू ${p.price} / ${p.unit} · Stock ${p.stock} · ${p.listingType || 'retail'} · ${p.category || ''}</span>
                     </div>
                     <div style="display:flex;gap:0.3rem;flex-wrap:wrap;align-items:center;">
                         ${role === 'farmer' || role === 'superadmin' ? `<button class="btn-outline btn-small" onclick="switchListingType(${p.id}); renderMyListings();"><i class="ph ph-arrows-left-right"></i> ${ (p.listingType==='partial'||p.listingType==='bulk') ? 'To Full' : 'To Partial'}</button>` : ''}
@@ -14177,7 +14262,7 @@
             const seller = sellerNameForRole(state.role);
             const negotiable = listingType === 'partial' || listingType === 'bulk';
 
-            state.products.push({
+            const newProduct = {
                 id: state.nextId++,
                 name,
                 price,
@@ -14198,10 +14283,25 @@
                 discountType: (document.getElementById('sellDiscountType') || {}).value || '',
                 discountPercent: parseFloat((document.getElementById('sellDiscountPercent') || {}).value) || 0,
                 discountAmount: parseFloat((document.getElementById('sellDiscountAmount') || {}).value) || 0,
-            });
+            };
+            state.products.push(newProduct);
 
             showToast(`"${name}" listed as ${listingType}${negotiable ? ' (negotiable)' : ''}!`);
             saveState();
+
+            if (window.krishiBackend && typeof window.krishiBackend.apiRequest === 'function') {
+                const payload = Object.assign({}, newProduct);
+                delete payload.id;
+                window.krishiBackend.apiRequest('/products', {
+                    method: 'POST',
+                    body: JSON.stringify(payload),
+                }).then(created => {
+                    if (created && created.id) {
+                        newProduct.id = created.id;
+                        saveState();
+                    }
+                }).catch(err => console.error('Failed to create product in Supabase:', err));
+            }
 
             const activeView = document.querySelector('.view-container.active');
             if (activeView && activeView.id === 'view-marketplace') {
@@ -14294,7 +14394,7 @@
                     <div class="stat-card"><div class="stat-icon blue"><i class="ph ph-stack"></i></div><div class="stat-info"><div class="stat-number">${totalUnits.toLocaleString()}</div><div class="stat-label">Total units</div></div></div>
                     <div class="stat-card"><div class="stat-icon orange"><i class="ph ph-warning"></i></div><div class="stat-info"><div class="stat-number">${lowStock}</div><div class="stat-label">Low stock (≤10)</div></div></div>
                     <div class="stat-card"><div class="stat-icon purple"><i class="ph ph-prohibit"></i></div><div class="stat-info"><div class="stat-number">${outStock}</div><div class="stat-label">Out of stock</div></div></div>
-                    <div class="stat-card"><div class="stat-icon green"><i class="ph ph-currency-circle-dollar"></i></div><div class="stat-info"><div class="stat-number">₹${Math.round(valueEst).toLocaleString()}</div><div class="stat-label">Stock value (est.)</div></div></div>
+                    <div class="stat-card"><div class="stat-icon green"><i class="ph ph-currency-circle-dollar"></i></div><div class="stat-info"><div class="stat-number">रू ${Math.round(valueEst).toLocaleString()}</div><div class="stat-label">Stock value (est.)</div></div></div>
                 `;
             }
 
@@ -14348,7 +14448,7 @@
                         </div></div>
                     </td>
                     <td>${cat}</td>
-                    <td>₹${Number(p.price).toLocaleString()} <span class="text-muted">/ ${unit}</span></td>
+                    <td>रू ${Number(p.price).toLocaleString()} <span class="text-muted">/ ${unit}</span></td>
                     <td>
                         <div class="qty-control" title="Adjust stock">
                             <button type="button" aria-label="Decrease stock" onclick="adjustInventoryStock(${p.id}, -1)">−</button>
@@ -14358,7 +14458,7 @@
                     </td>
                     <td>${badge}</td>
                     <td>${loc}</td>
-                    <td>₹${Math.round(lineVal).toLocaleString()}</td>
+                    <td>रू ${Math.round(lineVal).toLocaleString()}</td>
                     <td style="white-space:nowrap;">
                         <button type="button" class="btn-outline btn-small" onclick="setInventoryStockPrompt(${p.id})"><i class="ph ph-pencil-simple"></i> Set</button>
                         <button type="button" class="btn-primary btn-small" onclick="openEditProduct(${p.id})"><i class="ph ph-pen"></i></button>
@@ -14392,6 +14492,12 @@
             const next = Math.max(0, (parseInt(p.stock, 10) || 0) + delta);
             p.stock = next;
             saveState();
+            if (window.krishiBackend && typeof window.krishiBackend.apiRequest === 'function') {
+                window.krishiBackend.apiRequest('/products/' + encodeURIComponent(productId), {
+                    method: 'PUT',
+                    body: JSON.stringify({ stock: next }),
+                }).catch(err => console.error('Failed to update stock in Supabase:', err));
+            }
             const el = document.getElementById('inv-stock-' + productId);
             if (el) el.textContent = String(next);
             renderInventory();
@@ -14411,6 +14517,12 @@
             }
             p.stock = n;
             saveState();
+            if (window.krishiBackend && typeof window.krishiBackend.apiRequest === 'function') {
+                window.krishiBackend.apiRequest('/products/' + encodeURIComponent(productId), {
+                    method: 'PUT',
+                    body: JSON.stringify({ stock: n }),
+                }).catch(err => console.error('Failed to update stock in Supabase:', err));
+            }
             renderInventory();
             if (typeof renderLandingProducts === 'function') renderLandingProducts();
             showToast(`Stock set to ${n} for ${p.name}`);
@@ -14493,7 +14605,7 @@
                     const toggleBtn = isHidden
                         ? `<button class="btn-primary btn-small" onclick="toggleProductVisibility(${p.id})" title="Show on marketplace"><i class="ph ph-eye"></i> Unhide</button>`
                         : `<button class="btn-outline btn-small" onclick="toggleProductVisibility(${p.id})" title="Hide from marketplace"><i class="ph ph-eye-slash"></i> Hide</button>`;
-                    return `<div class="list-item"><div class="item-main"><span class="title">${thumb}${p.name}</span><span class="sub">₹${p.price} · ${p.stock} ${p.unit} · ${p.category || 'Other'} · ${p.seller || 'Unknown'}</span></div><div style="display:flex;align-items:center;gap:0.3rem;flex-wrap:wrap;">${visBadge}<span class="badge badge-blue">${p.listingType || 'retail'}</span>${toggleBtn}<button class="btn-primary btn-small" onclick="openEditProduct(${p.id})"><i class="ph ph-pencil-simple"></i> Edit</button><button class="btn-danger btn-small" onclick="deleteProduct(${p.id})"><i class="ph ph-trash"></i></button></div></div>`;
+                    return `<div class="list-item"><div class="item-main"><span class="title">${thumb}${p.name}</span><span class="sub">रू ${p.price} · ${p.stock} ${p.unit} · ${p.category || 'Other'} · ${p.seller || 'Unknown'}</span></div><div style="display:flex;align-items:center;gap:0.3rem;flex-wrap:wrap;">${visBadge}<span class="badge badge-blue">${p.listingType || 'retail'}</span>${toggleBtn}<button class="btn-primary btn-small" onclick="openEditProduct(${p.id})"><i class="ph ph-pencil-simple"></i> Edit</button><button class="btn-danger btn-small" onclick="deleteProduct(${p.id})"><i class="ph ph-trash"></i></button></div></div>`;
                 }).join('');
             }
 
@@ -14678,7 +14790,7 @@
                 const sub = unitPrice * newQty;
                 const priceEl = row.querySelector('.item-price');
                 if (priceEl && product) {
-                    priceEl.innerHTML = '₹' + Number(unitPrice).toLocaleString() + ' / ' + (product.unit || 'unit') + ' · <strong>₹' + sub.toLocaleString() + '</strong>';
+                    priceEl.innerHTML = 'Rs ' + Number(unitPrice).toLocaleString() + ' / ' + (product.unit || 'unit') + ' · <strong>Rs ' + sub.toLocaleString() + '</strong>';
                 }
                 let total = 0;
                 let count = 0;
@@ -14692,7 +14804,7 @@
                 const footer = document.getElementById('cartFooter');
                 if (footer) {
                     const totalEl = footer.querySelector('.cart-total span:last-child');
-                    if (totalEl) totalEl.textContent = '₹' + total.toLocaleString();
+                    if (totalEl) totalEl.textContent = 'Rs ' + total.toLocaleString();
                     const meta = footer.querySelector('.text-muted');
                     if (meta) meta.textContent = state.cart.length + ' line(s) · ' + count + ' item(s)';
                 }
@@ -14765,7 +14877,7 @@
                         <div class="cart-item-thumb" onclick="closeCartPanel(); openProductDetail(${p.id})" title="View product">${thumb}</div>
                         <div class="item-info">
                             <div class="item-name" style="cursor:pointer;" onclick="closeCartPanel(); openProductDetail(${p.id})">${p.name}</div>
-                            <div class="item-price">₹${Number(unitPrice).toLocaleString()} / ${p.unit || 'unit'} · <strong>₹${subtotal.toLocaleString()}</strong></div>
+                            <div class="item-price">रू ${Number(unitPrice).toLocaleString()} / ${p.unit || 'unit'} · <strong>रू ${subtotal.toLocaleString()}</strong></div>
                         </div>
                         <div class="qty-control">
                             <button type="button" aria-label="Decrease" onclick="updateCartQty(${p.id},-1)">−</button>
@@ -14780,7 +14892,7 @@
             if (footer) {
                 const needLogin = !state.isLoggedIn;
                 footer.innerHTML = `
-                    <div class="cart-total"><span>Total</span><span>₹${total.toLocaleString()}</span></div>
+                    <div class="cart-total"><span>Total</span><span>रू ${total.toLocaleString()}</span></div>
                     <p class="text-muted" style="font-size:0.65rem;margin:0 0 0.3rem;">${state.cart.length} line(s) · ${count} item(s)</p>
                     <div style="display:flex;gap:0.3rem;flex-wrap:wrap;">
                         <button type="button" class="btn-gold" style="flex:1;justify-content:center;" onclick="startCheckout()">
@@ -14840,10 +14952,10 @@
                 const subtotal = p.price * item.quantity;
                 total += subtotal;
                 html +=
-                    `<div class="order-summary-item"><span>${item.quantity} × ${p.name}</span><span>₹${subtotal.toLocaleString()}</span></div>`;
+                    `<div class="order-summary-item"><span>${item.quantity} × ${p.name}</span><span>रू ${subtotal.toLocaleString()}</span></div>`;
             });
             summary.innerHTML = html;
-            totalEl.textContent = `₹${total.toLocaleString()}`;
+            totalEl.textContent = `रू ${total.toLocaleString()}`;
 
             const methods = document.querySelectorAll('.payment-method');
             methods.forEach(m => {
@@ -15762,7 +15874,7 @@
             const products = (state.products || []).filter(p => p.status !== 'archived');
             let opts = '<option value="">— No specific product —</option>';
             products.forEach(p => {
-                opts += `<option value="${p.id}">${(p.name || 'Product').replace(/</g,'&lt;')} · ₹${p.price}/${p.unit || 'u'} · ${p.category || ''}</option>`;
+                opts += `<option value="${p.id}">${(p.name || 'Product').replace(/</g,'&lt;')} · रू ${p.price}/${p.unit || 'u'} · ${p.category || ''}</option>`;
             });
             sel.innerHTML = opts;
             if (cur) sel.value = cur;
@@ -17657,8 +17769,8 @@ const account = {
                     <div class="aic-body">
                         <div class="aic-title">${escapeHtml(e.name)}</div>
                         <div class="aic-meta">
-                            <strong>${escapeHtml(e.price || '')}</strong>
-                            ${e.deposit ? ' · Deposit: ' + escapeHtml(e.deposit) : ''}
+                            <strong>${escapeHtml(e.price ? (/[रू₹]|Rs/i.test(String(e.price)) ? String(e.price) : 'रू ' + String(e.price).trim()) : '')}</strong>
+                            ${e.deposit ? ' · Deposit: ' + escapeHtml(/[रू₹]|Rs/i.test(String(e.deposit)) ? String(e.deposit) : 'रू ' + String(e.deposit).trim()) : ''}
                             ${e.category ? ' · ' + escapeHtml(e.category) : ''}
                             ${e.condition ? ' · ' + escapeHtml(e.condition) : ''}<br>
                             ${e.location ? '<i class="ph ph-map-pin"></i> ' + escapeHtml(e.location) + '<br>' : ''}
@@ -17723,10 +17835,10 @@ const account = {
             }
             document.getElementById('rentDetailCat').textContent = e.category || 'Equipment';
             document.getElementById('rentDetailName').textContent = e.name || 'Equipment';
-            document.getElementById('rentDetailPrice').textContent = e.price || 'Contact for price';
+            document.getElementById('rentDetailPrice').textContent = e.price ? (/[रू₹]|Rs/i.test(String(e.price)) ? String(e.price) : 'रू ' + String(e.price).trim()) : 'Contact for price';
             const cells = [];
             if (e.condition) cells.push(`<div class="rent-detail-meta"><strong>Condition</strong>${escapeHtml(e.condition)}</div>`);
-            if (e.deposit) cells.push(`<div class="rent-detail-meta"><strong>Deposit</strong>${escapeHtml(e.deposit)}</div>`);
+            if (e.deposit) cells.push(`<div class="rent-detail-meta"><strong>Deposit</strong>${escapeHtml(/[रू₹]|Rs/i.test(String(e.deposit)) ? String(e.deposit) : 'रू ' + String(e.deposit).trim())}</div>`);
             if (e.minDays) cells.push(`<div class="rent-detail-meta"><strong>Min. hire</strong>${escapeHtml(e.minDays)}</div>`);
             if (e.availability) cells.push(`<div class="rent-detail-meta"><strong>Availability</strong>${escapeHtml(e.availability)}</div>`);
             if (e.location) cells.push(`<div class="rent-detail-meta"><strong>Location</strong>${escapeHtml(e.location)}</div>`);
@@ -17969,7 +18081,7 @@ const account = {
                 const availClass = /book|ahead|soon/i.test(avail) ? 'rent-avail-soon' : 'rent-avail-now';
                 const chips = [];
                 if (e.condition) chips.push(`<span class="rent-chip"><i class="ph ph-wrench"></i> ${escapeHtml(e.condition)}</span>`);
-                if (e.deposit) chips.push(`<span class="rent-chip"><i class="ph ph-wallet"></i> ${escapeHtml(e.deposit)}</span>`);
+                if (e.deposit) chips.push(`<span class="rent-chip"><i class="ph ph-wallet"></i> ${escapeHtml(/[रू₹]|Rs/i.test(String(e.deposit)) ? String(e.deposit) : 'रू ' + String(e.deposit).trim())}</span>`);
                 if (e.minDays) chips.push(`<span class="rent-chip"><i class="ph ph-calendar"></i> Min ${escapeHtml(e.minDays)}</span>`);
                 return `<div class="rent-mp-card" role="button" tabindex="0" onclick="openRentDetail(${e.id})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openRentDetail(${e.id});}">
                     <div class="rent-img">
@@ -17979,7 +18091,7 @@ const account = {
                     </div>
                     <div class="rent-info">
                         <h4>${escapeHtml(e.name)}</h4>
-                        <div class="rent-price">${escapeHtml(e.price || 'Contact for price')}</div>
+                        <div class="rent-price">${escapeHtml(e.price ? (/[रू₹]|Rs/i.test(String(e.price)) ? String(e.price) : 'रू ' + String(e.price).trim()) : 'Contact for price')}</div>
                         ${e.location ? `<div class="rent-loc-line"><i class="ph ph-map-pin"></i> ${escapeHtml(e.location)}</div>` : ''}
                         ${chips.length ? `<div class="rent-meta-row">${chips.join('')}</div>` : ''}
                         ${e.desc ? `<p class="rent-desc">${escapeHtml(e.desc)}</p>` : ''}
@@ -18791,11 +18903,11 @@ const account = {
             if (!Array.isArray(list)) list = [];
             if (list.length > 0) return;
             const demos = [
-                { id: Date.now()+1, name: 'Mini Tractor (18 HP)', category: 'Tractor', condition: 'Good', price: '₹2,500 / day', deposit: '₹15,000', minDays: '1 day', availability: 'Available now', location: 'Chitwan, Nepal', desc: 'Ideal for small plots and land preparation. Includes operator on request.', ownerName: 'Ram Bahadur', ownerPhone: '9801111111', ownerEmail: '', image: 'https://images.unsplash.com/photo-1625246333195-78d9c38ad449?w=600&q=80' },
-                { id: Date.now()+2, name: 'Power Tiller', category: 'Tiller', condition: 'Excellent', price: '₹800 / day', deposit: '₹5,000', minDays: '1 day', availability: 'Available now', location: 'Kavre, Nepal', desc: 'Compact power tiller for vegetable beds and rice nurseries.', ownerName: 'Sita Devi', ownerPhone: '9802222222', ownerEmail: '', image: 'https://images.unsplash.com/photo-1581091226825-a6a2a5aee158?w=600&q=80' },
-                { id: Date.now()+3, name: 'Water Pump Set (5 HP)', category: 'Irrigation', condition: 'Good', price: '₹400 / day', deposit: '₹3,000', minDays: '1 day', availability: 'Available now', location: 'Biratnagar, Nepal', desc: 'Diesel pump for field irrigation. Hoses available separately.', ownerName: 'Hari Thapa', ownerPhone: '9803333333', ownerEmail: '', image: 'https://images.unsplash.com/photo-1416879595882-3373a0480b5b?w=600&q=80' },
-                { id: Date.now()+4, name: 'Threshing Machine', category: 'Harvest', condition: 'Fair', price: '₹1,200 / day', deposit: '₹8,000', minDays: '2 days', availability: 'Book 2 days ahead', location: 'Butwal, Nepal', desc: 'Paddy and wheat thresher for small-medium farms.', ownerName: 'GreenGrow Rentals', ownerPhone: '9804444444', ownerEmail: '', image: 'https://images.unsplash.com/photo-1464226184884-fa280b87c399?w=600&q=80' },
-                { id: Date.now()+5, name: 'Sprayer (Battery)', category: 'Spray', condition: 'Excellent', price: '₹150 / day', deposit: '₹1,000', minDays: '1 day', availability: 'Available now', location: 'Bhaktapur, Nepal', desc: '16L battery knapsack sprayer for pesticides and foliar feed.', ownerName: 'Organic Nepal', ownerPhone: '9805555555', ownerEmail: '', image: 'https://images.unsplash.com/photo-1625246333195-78d9c38ad449?w=600&q=70' }
+                { id: Date.now()+1, name: 'Mini Tractor (18 HP)', category: 'Tractor', condition: 'Good', price: 'रू 2,500 / day', deposit: 'रू 15,000', minDays: '1 day', availability: 'Available now', location: 'Chitwan, Nepal', desc: 'Ideal for small plots and land preparation. Includes operator on request.', ownerName: 'Ram Bahadur', ownerPhone: '9801111111', ownerEmail: '', image: 'https://images.unsplash.com/photo-1625246333195-78d9c38ad449?w=600&q=80' },
+                { id: Date.now()+2, name: 'Power Tiller', category: 'Tiller', condition: 'Excellent', price: 'रू 800 / day', deposit: 'रू 5,000', minDays: '1 day', availability: 'Available now', location: 'Kavre, Nepal', desc: 'Compact power tiller for vegetable beds and rice nurseries.', ownerName: 'Sita Devi', ownerPhone: '9802222222', ownerEmail: '', image: 'https://images.unsplash.com/photo-1581091226825-a6a2a5aee158?w=600&q=80' },
+                { id: Date.now()+3, name: 'Water Pump Set (5 HP)', category: 'Irrigation', condition: 'Good', price: 'रू 400 / day', deposit: 'रू 3,000', minDays: '1 day', availability: 'Available now', location: 'Biratnagar, Nepal', desc: 'Diesel pump for field irrigation. Hoses available separately.', ownerName: 'Hari Thapa', ownerPhone: '9803333333', ownerEmail: '', image: 'https://images.unsplash.com/photo-1416879595882-3373a0480b5b?w=600&q=80' },
+                { id: Date.now()+4, name: 'Threshing Machine', category: 'Harvest', condition: 'Fair', price: 'रू 1,200 / day', deposit: 'रू 8,000', minDays: '2 days', availability: 'Book 2 days ahead', location: 'Butwal, Nepal', desc: 'Paddy and wheat thresher for small-medium farms.', ownerName: 'GreenGrow Rentals', ownerPhone: '9804444444', ownerEmail: '', image: 'https://images.unsplash.com/photo-1464226184884-fa280b87c399?w=600&q=80' },
+                { id: Date.now()+5, name: 'Sprayer (Battery)', category: 'Spray', condition: 'Excellent', price: 'रू 150 / day', deposit: 'रू 1,000', minDays: '1 day', availability: 'Available now', location: 'Bhaktapur, Nepal', desc: '16L battery knapsack sprayer for pesticides and foliar feed.', ownerName: 'Organic Nepal', ownerPhone: '9805555555', ownerEmail: '', image: 'https://images.unsplash.com/photo-1625246333195-78d9c38ad449?w=600&q=70' }
             ];
             localStorage.setItem(key, JSON.stringify(demos));
         };
@@ -20100,19 +20212,39 @@ const account = {
                 }
             });
             html += '</div></div>';
+            if (allowed.length) {
+                html += `<div style="margin-bottom:1rem;padding:0.75rem 1rem;border-radius:10px;background:rgba(34,197,94,0.12);border:1px solid rgba(34,197,94,0.35);display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:0.6rem;">
+                    <span style="font-size:0.84rem;"><i class="ph ph-check-circle" style="color:var(--green-600);"></i> <strong>Confirmed:</strong> You are approved to list products in <strong>${allowed.length}</strong> ${allowed.length === 1 ? 'category' : 'categories'}.</span>
+                    <button type="button" class="btn-primary btn-small" onclick="switchView('sell')"><i class="ph ph-plus-circle"></i> Add / Sell Product</button>
+                </div>`;
+            }
             if (reqs.length) {
-                html += '<h4 style="font-size:0.9rem;margin:0 0 0.45rem;">Your requests</h4><div class="admin-cards-list">';
-                html += reqs.slice(0, 12).map(r => `
+                html += '<h4 style="font-size:0.9rem;margin:0 0 0.45rem;">Confirmation & Request History</h4><div class="admin-cards-list">';
+                html += reqs.slice(0, 12).map(r => {
+                    const badgeClass = r.status === 'approved' ? 'badge-green' : (r.status === 'rejected' ? 'badge-red' : 'badge-amber');
+                    const cancelBtn = r.status === 'pending'
+                        ? `<button type="button" class="btn-outline btn-small" onclick="cancelCategoryRequest(${r.id})">Cancel</button>`
+                        : '';
+                    return `
                     <div class="admin-item-card">
                         <div class="aic-thumb-placeholder"><i class="ph ph-tag"></i></div>
                         <div class="aic-body">
-                            <div class="aic-title">${escapeHtml(r.category)}</div>
-                            <div class="aic-meta">Status: <strong>${escapeHtml(r.status)}</strong> · ${escapeHtml((r.createdAt || '').slice(0,10))}</div>
+                            <div class="aic-title">${escapeHtml(r.category)} <span class="badge ${badgeClass}" style="margin-left:0.35rem;text-transform:capitalize;">${escapeHtml(r.status)}</span></div>
+                            <div class="aic-meta">${escapeHtml((r.createdAt || '').slice(0,10))}</div>
                         </div>
-                    </div>`).join('');
+                        <div class="aic-actions">${cancelBtn}</div>
+                    </div>`;
+                }).join('');
                 html += '</div>';
             }
             box.innerHTML = html;
+        };
+        window.cancelCategoryRequest = function(reqId) {
+            const list = window.loadCatRequests().filter(r => String(r.id) !== String(reqId));
+            window.saveCatRequests(list);
+            showToast('Category request cancelled.');
+            if (typeof window.renderSellerCategoryAccess === 'function') window.renderSellerCategoryAccess();
+            if (typeof window.renderAdminPermissions === 'function') window.renderAdminPermissions();
         };
         window.renderAdminPermissions = function() {
             const box = document.getElementById('adminPermissionsList');
@@ -20353,7 +20485,7 @@ const account = {
             const canRent = window.canCurrentUserListRent();
 
             if (role === 'farmer' || role === 'dealer') {
-                if (canProd) {
+                if (canProd || role === 'farmer' || role === 'dealer') {
                     roleItems += item('sell', 'ph-plus-circle', 'Sell products', 'List in marketplace');
                     roleItems += item('inventory', 'ph-package', 'Inventory', 'Stock levels');
                 }
@@ -20475,8 +20607,8 @@ const account = {
                         </div>
                     </div>
                     <div class="admin-field-row">
-                        <div class="admin-field"><label>Price *</label><input type="text" id="srPrice" placeholder="₹800 / day" /></div>
-                        <div class="admin-field"><label>Deposit</label><input type="text" id="srDeposit" placeholder="₹5,000" /></div>
+                        <div class="admin-field"><label>Price *</label><input type="text" id="srPrice" placeholder="रू 800 / day" /></div>
+                        <div class="admin-field"><label>Deposit</label><input type="text" id="srDeposit" placeholder="रू 5,000" /></div>
                     </div>
                     <div class="admin-field-row">
                         <div class="admin-field"><label>Min days</label><input type="text" id="srMinDays" placeholder="1 day" /></div>

@@ -243,23 +243,55 @@ export default function App() {
     if (typeof window.ksSaveList === 'function') {
       const origKsSaveList = window.ksSaveList;
       window.ksSaveList = function (key, list) {
-        origKsSaveList(key, list);
-        if (!Array.isArray(list) || list.length === 0) return;
-        const latest = list[0];
-        if (!latest || latest._syncedToSupabase) return;
-
         let endpoint = null;
         if (key === (window.KS_VIDEOS_KEY || 'krishi_videos_v1')) endpoint = '/videos';
         else if (key === (window.KS_BLOGS_KEY || 'krishi_blogs_v1')) endpoint = '/blogs';
         else if (key === (window.KS_RENT_KEY || 'krishi_rent_v1')) endpoint = '/rent-equipment';
 
-        if (endpoint) {
-          latest._syncedToSupabase = true;
-          apiRequest(endpoint, {
-            method: 'POST',
-            body: JSON.stringify(latest),
-          }).catch((err) => console.error(`Failed to sync ${endpoint} to Supabase:`, err));
-        }
+        const prevList = endpoint && typeof window.ksLoadList === 'function' ? window.ksLoadList(key) : [];
+        origKsSaveList(key, list);
+
+        if (!endpoint || !Array.isArray(list)) return;
+
+        const prevMap = new Map((Array.isArray(prevList) ? prevList : []).map((x) => [String(x.id), x]));
+        const nextMap = new Map(list.map((x) => [String(x.id), x]));
+
+        // Deleted items
+        prevMap.forEach((_prevItem, id) => {
+          if (!nextMap.has(id)) {
+            apiRequest(`${endpoint}/${encodeURIComponent(id)}`, { method: 'DELETE' })
+              .catch((err) => console.error(`Failed to delete ${endpoint}/${id} in Supabase:`, err));
+          }
+        });
+
+        // Created or updated items
+        list.forEach((item) => {
+          if (!item) return;
+          const idStr = String(item.id);
+          const prevItem = prevMap.get(idStr);
+          if (!prevItem) {
+            if (item._syncedToSupabase) return;
+            item._syncedToSupabase = true;
+            const payload = { ...item };
+            delete payload._syncedToSupabase;
+            apiRequest(endpoint, {
+              method: 'POST',
+              body: JSON.stringify(payload),
+            }).then((created) => {
+              if (created && created.id && created.id !== item.id) {
+                item.id = created.id;
+                origKsSaveList(key, list);
+              }
+            }).catch((err) => console.error(`Failed to create ${endpoint} in Supabase:`, err));
+          } else if (JSON.stringify(prevItem) !== JSON.stringify(item)) {
+            const payload = { ...item };
+            delete payload._syncedToSupabase;
+            apiRequest(`${endpoint}/${encodeURIComponent(item.id)}`, {
+              method: 'PUT',
+              body: JSON.stringify(payload),
+            }).catch((err) => console.error(`Failed to update ${endpoint}/${item.id} in Supabase:`, err));
+          }
+        });
       };
     }
 

@@ -195,10 +195,30 @@ app.get('/api/products', async (_req, res) => {
   res.json(data || []);
 });
 
+function normalizeProductPayload(body) {
+  const src = body || {};
+  const allowed = [
+    'name', 'price', 'stock', 'unit', 'category', 'image',
+    'moq', 'location', 'description', 'status', 'seller',
+    'seller_role', 'listing_type', 'verified'
+  ];
+  const payload = {};
+  for (const key of allowed) {
+    if (src[key] !== undefined) payload[key] = src[key];
+  }
+  if (src.listingType !== undefined && payload.listing_type === undefined) {
+    payload.listing_type = src.listingType;
+  }
+  if (src.sellerRole !== undefined && payload.seller_role === undefined) {
+    payload.seller_role = src.sellerRole;
+  }
+  return payload;
+}
+
 app.post('/api/products', authenticateToken, requireRole('farmer', 'dealer', 'equipment', 'superadmin'), async (req, res) => {
   const client = req.user.supabaseToken ? createScopedClient(req.user.supabaseToken) : supabase;
   const payload = {
-    ...req.body,
+    ...normalizeProductPayload(req.body || {}),
     seller_id: req.user.id,
     seller: req.body.seller || req.user.name,
     seller_role: req.user.role,
@@ -217,6 +237,24 @@ app.post('/api/products/bulk-delete', authenticateToken, requireRole('farmer', '
   const { error } = await client.from('products').delete().in('id', ids);
   if (error) return res.status(400).json({ error: error.message });
   res.json({ deleted: ids.length, ids });
+});
+
+app.put('/api/products/:id', authenticateToken, requireRole('farmer', 'dealer', 'equipment', 'superadmin'), async (req, res) => {
+  const client = req.user.supabaseToken ? createScopedClient(req.user.supabaseToken) : supabase;
+  const payload = normalizeProductPayload(req.body || {});
+  delete payload.id;
+  delete payload.created_at;
+  delete payload.seller_id;
+  const { data, error } = await client.from('products').update(payload).eq('id', req.params.id).select().single();
+  if (error) return res.status(400).json({ error: error.message });
+  res.json(data);
+});
+
+app.delete('/api/products/:id', authenticateToken, requireRole('farmer', 'dealer', 'equipment', 'superadmin'), async (req, res) => {
+  const client = req.user.supabaseToken ? createScopedClient(req.user.supabaseToken) : supabase;
+  const { error } = await client.from('products').delete().eq('id', req.params.id);
+  if (error) return res.status(400).json({ error: error.message });
+  res.json({ deleted: true, id: req.params.id });
 });
 
 const ESEWA_MERCHANT_CODE = process.env.ESEWA_MERCHANT_CODE || 'EPAYTEST';
@@ -487,10 +525,50 @@ app.post('/api/blogs', authenticateToken, async (req, res) => {
   res.status(201).json(data);
 });
 
+app.put('/api/blogs/:id', authenticateToken, async (req, res) => {
+  const client = req.user.supabaseToken ? createScopedClient(req.user.supabaseToken) : supabase;
+  const payload = { ...req.body };
+  delete payload.id;
+  delete payload.created_at;
+  const { data, error } = await client.from('blogs').update(payload).eq('id', req.params.id).select().single();
+  if (error) return res.status(400).json({ error: error.message });
+  res.json(data);
+});
+
+app.delete('/api/blogs/:id', authenticateToken, async (req, res) => {
+  const client = req.user.supabaseToken ? createScopedClient(req.user.supabaseToken) : supabase;
+  const { error } = await client.from('blogs').delete().eq('id', req.params.id);
+  if (error) return res.status(400).json({ error: error.message });
+  res.json({ deleted: true, id: req.params.id });
+});
+
 app.get('/api/brands', async (_req, res) => {
   const { data, error } = await supabase.from('brands').select('*').order('id', { ascending: true });
   if (error) return res.status(500).json({ error: error.message });
   res.json(data || []);
+});
+
+app.post('/api/brands', authenticateToken, async (req, res) => {
+  const client = req.user.supabaseToken ? createScopedClient(req.user.supabaseToken) : supabase;
+  const { data, error } = await client.from('brands').insert(req.body).select().single();
+  if (error) return res.status(400).json({ error: error.message });
+  res.status(201).json(data);
+});
+
+app.put('/api/brands/:id', authenticateToken, async (req, res) => {
+  const client = req.user.supabaseToken ? createScopedClient(req.user.supabaseToken) : supabase;
+  const payload = { ...req.body };
+  delete payload.id;
+  const { data, error } = await client.from('brands').update(payload).eq('id', req.params.id).select().single();
+  if (error) return res.status(400).json({ error: error.message });
+  res.json(data);
+});
+
+app.delete('/api/brands/:id', authenticateToken, async (req, res) => {
+  const client = req.user.supabaseToken ? createScopedClient(req.user.supabaseToken) : supabase;
+  const { error } = await client.from('brands').delete().eq('id', req.params.id);
+  if (error) return res.status(400).json({ error: error.message });
+  res.json({ deleted: true, id: req.params.id });
 });
 
 app.get('/api/videos', async (_req, res) => {
@@ -506,6 +584,23 @@ app.post('/api/videos', authenticateToken, async (req, res) => {
   res.status(201).json(data);
 });
 
+app.put('/api/videos/:id', authenticateToken, async (req, res) => {
+  const client = req.user.supabaseToken ? createScopedClient(req.user.supabaseToken) : supabase;
+  const payload = { ...req.body };
+  delete payload.id;
+  delete payload.created_at;
+  const { data, error } = await client.from('videos').update(payload).eq('id', req.params.id).select().single();
+  if (error) return res.status(400).json({ error: error.message });
+  res.json(data);
+});
+
+app.delete('/api/videos/:id', authenticateToken, async (req, res) => {
+  const client = req.user.supabaseToken ? createScopedClient(req.user.supabaseToken) : supabase;
+  const { error } = await client.from('videos').delete().eq('id', req.params.id);
+  if (error) return res.status(400).json({ error: error.message });
+  res.json({ deleted: true, id: req.params.id });
+});
+
 app.get('/api/rent-equipment', async (_req, res) => {
   const { data, error } = await supabase.from('rent_equipment').select('*').order('created_at', { ascending: false });
   if (error) return res.status(500).json({ error: error.message });
@@ -519,10 +614,51 @@ app.post('/api/rent-equipment', authenticateToken, async (req, res) => {
   res.status(201).json(data);
 });
 
+app.put('/api/rent-equipment/:id', authenticateToken, async (req, res) => {
+  const client = req.user.supabaseToken ? createScopedClient(req.user.supabaseToken) : supabase;
+  const payload = { ...req.body };
+  delete payload.id;
+  delete payload.created_at;
+  delete payload.owner_id;
+  const { data, error } = await client.from('rent_equipment').update(payload).eq('id', req.params.id).select().single();
+  if (error) return res.status(400).json({ error: error.message });
+  res.json(data);
+});
+
+app.delete('/api/rent-equipment/:id', authenticateToken, async (req, res) => {
+  const client = req.user.supabaseToken ? createScopedClient(req.user.supabaseToken) : supabase;
+  const { error } = await client.from('rent_equipment').delete().eq('id', req.params.id);
+  if (error) return res.status(400).json({ error: error.message });
+  res.json({ deleted: true, id: req.params.id });
+});
+
 app.get('/api/hero-slides', async (_req, res) => {
   const { data, error } = await supabase.from('hero_slides').select('*').order('sort_order', { ascending: true });
   if (error) return res.status(500).json({ error: error.message });
   res.json(data || []);
+});
+
+app.post('/api/hero-slides', authenticateToken, async (req, res) => {
+  const client = req.user.supabaseToken ? createScopedClient(req.user.supabaseToken) : supabase;
+  const { data, error } = await client.from('hero_slides').insert(req.body).select().single();
+  if (error) return res.status(400).json({ error: error.message });
+  res.status(201).json(data);
+});
+
+app.put('/api/hero-slides/:id', authenticateToken, async (req, res) => {
+  const client = req.user.supabaseToken ? createScopedClient(req.user.supabaseToken) : supabase;
+  const payload = { ...req.body };
+  delete payload.id;
+  const { data, error } = await client.from('hero_slides').update(payload).eq('id', req.params.id).select().single();
+  if (error) return res.status(400).json({ error: error.message });
+  res.json(data);
+});
+
+app.delete('/api/hero-slides/:id', authenticateToken, async (req, res) => {
+  const client = req.user.supabaseToken ? createScopedClient(req.user.supabaseToken) : supabase;
+  const { error } = await client.from('hero_slides').delete().eq('id', req.params.id);
+  if (error) return res.status(400).json({ error: error.message });
+  res.json({ deleted: true, id: req.params.id });
 });
 
 // ============================================================
