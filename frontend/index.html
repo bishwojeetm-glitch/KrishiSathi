@@ -120,38 +120,38 @@
             color: #3d5a3d;
         }
 
-        /* Dark theme — deep charcoal with green accents (clear hierarchy) */
+        /* Dark theme — rich deep emerald-obsidian palette */
         [data-theme="dark"] {
-            --bg: #121212;
-            --surface: #1e1e1e;
-            --surface-2: #2a2a2a;
-            --surface-3: #333333;
-            --text-primary: #f2faf6;
-            --text-secondary: #c8e6d8;
-            --text-muted: #9ca3af;
-            --border: rgba(255, 255, 255, 0.12);
-            --card-bg: #1e1e1e;
-            --shadow: 0 14px 44px rgba(0, 0, 0, 0.55);
-            --input-bg: #252525;
-            --hover-bg: rgba(61, 139, 58, 0.18);
-            --hero-overlay: rgba(0, 20, 12, 0.72);
-            --stat-bg: #1e1e1e;
-            --nav-bg: rgba(30, 30, 30, 0.72);
-            --footer-bg: #0d0d0d;
-            --footer-text: #a3a7a5;
-            --link: #7ddea0;
-            --focus-ring: rgba(90, 158, 72, 0.45);
-            --green-400: #34d399;
-            --green-500: #10b981;
-            --green-600: #059669;
-            --green-700: #047857;
-            --gold: #d4a84b;
-            --gold-dark: #b8872e;
+            --bg: #0b110f;
+            --surface: #121b17;
+            --surface-2: #192620;
+            --surface-3: #22322b;
+            --text-primary: #eefaf3;
+            --text-secondary: #c3dfd0;
+            --text-muted: #8aa396;
+            --border: rgba(110, 231, 183, 0.13);
+            --card-bg: #121b17;
+            --shadow: 0 16px 46px rgba(0, 0, 0, 0.55);
+            --input-bg: #16211c;
+            --hover-bg: rgba(34, 197, 94, 0.16);
+            --hero-overlay: rgba(6, 20, 12, 0.72);
+            --stat-bg: #121b17;
+            --nav-bg: rgba(11, 17, 15, 0.82);
+            --footer-bg: #070b09;
+            --footer-text: #8fa399;
+            --link: #4ade80;
+            --focus-ring: rgba(74, 222, 128, 0.4);
+            --green-400: #4ade80;
+            --green-500: #22c55e;
+            --green-600: #16a34a;
+            --green-700: #15803d;
+            --gold: #e5b342;
+            --gold-dark: #c99628;
         }
 
-        /* Dark mode solid background — no muddy green wash */
+        /* Dark mode subtle atmospheric background */
         [data-theme="dark"] body {
-            background: #121212;
+            background: radial-gradient(ellipse 80% 50% at 50% 0%, rgba(22, 101, 52, 0.18), transparent 65%), #0b110f;
             background-size: auto;
             animation: none;
             background-attachment: fixed;
@@ -1825,9 +1825,11 @@
         }
 
         .btn-Cart {
-            padding: 0.4rem 1rem;
-            border-radius: 30px;
-            font-size: 0.78rem;
+            width: 40px;
+            height: 40px;
+            padding: 0;
+            border-radius: 50%;
+            font-size: 1.15rem;
             font-weight: 500;
             background: var(--surface-2);
             border: 1.5px solid var(--border);
@@ -1835,26 +1837,33 @@
             transition: var(--transition);
             display: inline-flex;
             align-items: center;
-            gap: 0.4rem;
+            justify-content: center;
             white-space: nowrap;
             position: relative;
+            cursor: pointer;
         }
         .btn-Cart:hover {
             background: var(--surface-3);
             border-color: var(--green-400);
+            color: var(--green-400);
         }
         .cart-badge {
             display: none;
+            position: absolute;
+            top: -4px;
+            right: -4px;
             background: var(--gold);
-            color: #fff;
-            font-size: 0.6rem;
+            color: #0b110f;
+            font-size: 0.62rem;
             font-weight: 700;
             border-radius: 50%;
-            width: 18px;
+            min-width: 18px;
             height: 18px;
+            padding: 0 3px;
             align-items: center;
             justify-content: center;
-            margin-left: -0.2rem;
+            margin-left: 0;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
         }
 
         /* Theme toggle — one-click light/dark */
@@ -2051,7 +2060,7 @@
         .hero-banner {
             position: relative;
             width: 100%;
-            min-height: 560px;
+            min-height: clamp(390px, 58vh, 520px);
             overflow: hidden;
             background: var(--bg);
         }
@@ -2060,7 +2069,10 @@
             position: relative;
             width: 100%;
             height: 100%;
-            min-height: 560px;
+            min-height: clamp(390px, 58vh, 520px);
+        }
+        .hero-dots {
+            display: none !important;
         }
 
         .hero-slide {
@@ -8679,16 +8691,16 @@
                 <i class="ph ph-list" id="navToggleIcon"></i>
             </button>
             <div class="nav-links" id="navLinks">
-                <a href="#" class="active" data-nav="home"><i class="ph ph-house"></i> <span class="nav-text">Home</span></a>
-                <a href="#" data-nav="marketplace"><i class="ph ph-storefront"></i> <span class="nav-text">Marketplace</span></a>
+                <a href="#" class="active" data-nav="home"><span class="nav-text">Home</span></a>
+                <a href="#" data-nav="marketplace"><span class="nav-text">Marketplace</span></a>
                 <div class="dropdown-container" id="farmerDropdown">
-                    <a href="#" id="farmersLink"><i class="ph ph-truck"></i> <span class="nav-text">For Farmers</span> <i class="ph ph-caret-down"></i></a>
+                    <a href="#" id="farmersLink"><span class="nav-text">For Farmers</span> <i class="ph ph-caret-down"></i></a>
                     <div class="dropdown-content">
-                        <a href="#" data-nav="calendar"><i class="ph ph-calendar"></i> <span class="nav-text">Season Calendar</span></a>
-                        <a href="#" data-nav="recommendations"><i class="ph ph-lightbulb"></i> <span class="nav-text">Recommendations</span></a>
+                        <a href="#" data-nav="calendar"><span class="nav-text">Season Calendar</span></a>
+                        <a href="#" data-nav="recommendations"><span class="nav-text">Recommendations</span></a>
                     </div>
                 </div>
-                <a href="#" data-nav="blogs" class="nav-home-only"><i class="ph ph-article"></i> <span class="nav-text">Blogs</span></a>
+                <a href="#" data-nav="blogs" class="nav-home-only"><span class="nav-text">Blogs</span></a>
             </div>
             <div class="nav-actions">
                 <div class="nav-search-slot home-search-icon-only">
@@ -8716,7 +8728,7 @@
                         <button type="button" class="guest-menu-item" onclick="openModal('registerModal');if(typeof updateRegDeptFields==='function')updateRegDeptFields();closeGuestMenu();"><i class="ph ph-user-plus"></i> Register</button>
                     </div>
                 </div>
-                <button type="button" class="btn-Cart" id="cartBtn" onclick="toggleCartPanel()"><i class="ph ph-shopping-cart"></i> <span id="cartLabel">Cart</span> <span class="cart-badge" id="navCartBadge">0</span></button>
+                <button type="button" class="btn-Cart" id="cartBtn" onclick="toggleCartPanel()" aria-label="Cart" title="Cart"><i class="ph ph-shopping-cart"></i><span class="cart-badge" id="navCartBadge">0</span></button>
                 <button type="button" class="theme-toggle-btn" id="themeToggleBtn" aria-label="Toggle theme" title="Switch to dark mode">
                     <i class="ph ph-moon" id="themeIcon"></i>
                     <span class="theme-hover-tip" id="themeHoverTip">Switch to dark mode</span>
@@ -8787,7 +8799,7 @@
                 </div>
                 <button type="button" class="hero-nav-btn prev" onclick="heroPrev()" aria-label="Previous"><i class="ph ph-caret-left"></i></button>
                 <button type="button" class="hero-nav-btn next" onclick="heroNext()" aria-label="Next"><i class="ph ph-caret-right"></i></button>
-                <div class="hero-dots" id="heroDots">
+                <div class="hero-dots" id="heroDots" style="display:none;" aria-hidden="true">
                     <button type="button" class="active" onclick="heroGo(0)" aria-label="Slide 1"></button>
                     <button type="button" onclick="heroGo(1)" aria-label="Slide 2"></button>
                     <button type="button" onclick="heroGo(2)" aria-label="Slide 3"></button>
@@ -8803,19 +8815,19 @@
         </div>
 
         <!-- MARKETPLACE PREVIEW — categories + Flipkart-style cards -->
-        <section class="shop-section reveal" id="marketplace">
+        <section class="shop-section reveal" id="marketplace" style="padding-top:1.1rem;">
             <div class="shop-header" style="justify-content:center;text-align:center;flex-direction:column;gap:0.35rem;">
-                <h3><i class="ph ph-storefront"></i> <span data-i18n="shopMarketplace">Shop · Marketplace</span></h3>
+                <h3><span data-i18n="shopMarketplace">Shop · Marketplace</span></h3>
                 <p class="shop-subtitle" style="margin:0;" data-i18n="shopSubtitle">Buy full packs or partial quantities — seeds, fertilizers, tools &amp; more</p>
             </div>
             <div class="home-cat-nav" id="homeCatNav">
-                <button type="button" class="home-cat-chip active" data-cat="all" onclick="filterHomeCategory('all', this)"><i class="ph ph-squares-four"></i> <span data-i18n="all">All</span></button>
-                <button type="button" class="home-cat-chip" data-cat="Vegetables" onclick="filterHomeCategory('Vegetables', this)"><i class="ph ph-basket"></i> <span data-i18n="vegetables">Vegetables</span></button>
-                <button type="button" class="home-cat-chip" data-cat="Seeds" onclick="filterHomeCategory('Seeds', this)"><i class="ph ph-plant"></i> <span data-i18n="seeds">Seeds</span></button>
-                <button type="button" class="home-cat-chip" data-cat="Fertilizers" onclick="filterHomeCategory('Fertilizers', this)"><i class="ph ph-drop"></i> <span data-i18n="fertilizers">Fertilizers</span></button>
-                <button type="button" class="home-cat-chip" data-cat="Machinery & Tools" onclick="filterHomeCategory('Machinery & Tools', this)"><i class="ph ph-wrench"></i> <span data-i18n="tools">Tools</span></button>
-                <button type="button" class="home-cat-chip" data-cat="Pesticides" onclick="filterHomeCategory('Pesticides', this)"><i class="ph ph-bug"></i> <span data-i18n="pesticides">Pesticides</span></button>
-                <button type="button" class="home-cat-chip" data-cat="rent" onclick="filterHomeCategory('rent', this)"><i class="ph ph-truck"></i> <span data-i18n="equipmentRent">Equipment for rent</span></button>
+                <button type="button" class="home-cat-chip active" data-cat="all" onclick="filterHomeCategory('all', this)"><span data-i18n="all">All</span></button>
+                <button type="button" class="home-cat-chip" data-cat="Vegetables" onclick="filterHomeCategory('Vegetables', this)"><span data-i18n="vegetables">Vegetables</span></button>
+                <button type="button" class="home-cat-chip" data-cat="Seeds" onclick="filterHomeCategory('Seeds', this)"><span data-i18n="seeds">Seeds</span></button>
+                <button type="button" class="home-cat-chip" data-cat="Fertilizers" onclick="filterHomeCategory('Fertilizers', this)"><span data-i18n="fertilizers">Fertilizers</span></button>
+                <button type="button" class="home-cat-chip" data-cat="Machinery & Tools" onclick="filterHomeCategory('Machinery & Tools', this)"><span data-i18n="tools">Tools</span></button>
+                <button type="button" class="home-cat-chip" data-cat="Pesticides" onclick="filterHomeCategory('Pesticides', this)"><span data-i18n="pesticides">Pesticides</span></button>
+                <button type="button" class="home-cat-chip" data-cat="rent" onclick="filterHomeCategory('rent', this)"><span data-i18n="equipmentRent">Equipment for rent</span></button>
             </div>
             <div id="homeProductPreview"></div>
             <div id="homeSeeMoreWrap" class="home-see-more" style="display:none;">
