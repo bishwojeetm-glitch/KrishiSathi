@@ -10666,8 +10666,11 @@
                 if (navMap[k] || I18N.en[k]) {
                     const key = navMap[k] || k;
                     const icon = a.querySelector('i');
-                    const iconClass = icon ? icon.className : 'fas fa-circle';
-                    a.innerHTML = `<i class="${iconClass}"></i> <span class="nav-text">${t(key)}</span>`;
+                    if (icon && icon.className) {
+                        a.innerHTML = `<i class="${icon.className}"></i> <span class="nav-text">${t(key)}</span>`;
+                    } else {
+                        a.innerHTML = `<span class="nav-text">${t(key)}</span>`;
+                    }
                 }
             });
             document.querySelectorAll('[data-i18n]').forEach(el => {
@@ -10683,7 +10686,7 @@
             const farmLink = document.getElementById('farmersLink');
             if (farmLink) {
                 farmLink.innerHTML =
-                    `<i class="ph ph-truck"></i> <span class="nav-text">${t('forFarmers')}</span> <i class="ph ph-caret-down"></i>`;
+                    `<span class="nav-text">${t('forFarmers')}</span> <i class="ph ph-caret-down"></i>`;
             }
             /* login is profile emoji — do not overwrite */
             const cartLabel = document.getElementById('cartLabel');
