@@ -27,7 +27,7 @@ async function syncSupabaseUserToState(session) {
   // Fetch or create profile in public.profiles
   let { data: profile } = await supabase
     .from('profiles')
-    .select('id, name, role, email, phone, location')
+    .select('id, name, role, email, phone, location, seller_type, business_name, reg_no, primary_products, verification_status')
     .eq('id', authUser.id)
     .maybeSingle();
 
@@ -70,9 +70,11 @@ async function syncSupabaseUserToState(session) {
   if (typeof window.saveState === 'function') window.saveState();
   if (typeof window.updateCartBadge === 'function') window.updateCartBadge();
 
-  if ((pendingRole && pendingRole !== 'customer') || (role !== 'customer' && role !== 'admin' && !localStorage.getItem('krishi_seller_profile_' + profile.id))) {
+  const isSellerRole = !['customer', 'admin', 'superadmin'].includes(role);
+  const isMissingSellerDetails = !profile.phone || !profile.location || !profile.business_name || !profile.reg_no;
+  if ((pendingRole && pendingRole !== 'customer') || (isSellerRole && (isMissingSellerDetails || !localStorage.getItem('krishi_seller_profile_' + profile.id)))) {
     if (typeof window.openSellerOnboardingModal === 'function') {
-      window.openSellerOnboardingModal(profile);
+      setTimeout(() => window.openSellerOnboardingModal(profile), 250);
     }
   }
 }

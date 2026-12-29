@@ -1210,30 +1210,109 @@
         }
         .home-ad-tile {
             position: relative;
-            border-radius: 12px;
+            border-radius: 18px;
             overflow: hidden;
-            min-height: 140px;
-            background: linear-gradient(135deg, var(--green-700), var(--green-500));
-            color: #fff;
-            padding: 1.25rem 1.4rem;
+            min-height: 152px;
+            background: var(--surface, #ffffff);
+            border: 1px solid var(--border);
+            color: var(--text-primary);
+            padding: 1.35rem 1.5rem;
             display: flex;
             flex-direction: column;
-            justify-content: flex-end;
-            box-shadow: var(--shadow-md);
+            justify-content: space-between;
+            box-shadow: 0 8px 28px rgba(15, 23, 42, 0.06);
             cursor: pointer;
-            transition: transform 0.25s ease;
+            transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+                        box-shadow 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+                        border-color 0.3s ease;
         }
-        .home-ad-tile:hover { transform: translateY(-3px); }
-        .home-ad-tile h4 { font-size: 1.05rem; font-weight: 700; margin-bottom: 0.25rem; }
-        .home-ad-tile p { font-size: 0.8rem; opacity: 0.9; }
+        .home-ad-tile::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: var(--ad-accent, var(--green-500));
+            opacity: 0.95;
+        }
+        .home-ad-tile::after {
+            content: '';
+            position: absolute;
+            top: -36px;
+            right: -36px;
+            width: 140px;
+            height: 140px;
+            border-radius: 50%;
+            background: var(--ad-glow, rgba(34, 197, 94, 0.14));
+            filter: blur(26px);
+            pointer-events: none;
+            transition: transform 0.4s ease, opacity 0.4s ease;
+        }
+        .home-ad-tile:hover {
+            transform: translateY(-4px);
+            border-color: var(--ad-accent, var(--green-500));
+            box-shadow: 0 16px 36px rgba(15, 23, 42, 0.12);
+        }
+        .home-ad-tile:hover::after {
+            transform: scale(1.25);
+        }
+        .home-ad-tile .ad-card-top {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 0.75rem;
+            position: relative;
+            z-index: 1;
+        }
+        .home-ad-tile .ad-icon-badge {
+            width: 44px;
+            height: 44px;
+            border-radius: 12px;
+            background: var(--ad-soft, rgba(34, 197, 94, 0.12));
+            color: var(--ad-accent, var(--green-600));
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.35rem;
+            flex-shrink: 0;
+            border: 1px solid var(--ad-soft-border, rgba(34, 197, 94, 0.25));
+        }
+        .home-ad-tile h4 {
+            font-size: 1.08rem;
+            font-weight: 700;
+            margin: 0 0 0.25rem;
+            color: var(--text-primary);
+            letter-spacing: -0.01em;
+        }
+        .home-ad-tile p {
+            font-size: 0.82rem;
+            line-height: 1.45;
+            color: var(--text-muted);
+            margin: 0;
+            opacity: 1;
+        }
         .home-ad-tile .ad-cta-mini {
-            margin-top: 0.6rem;
+            margin-top: 1rem;
             align-self: flex-start;
-            padding: 0.3rem 0.9rem;
-            background: rgba(255,255,255,0.2);
-            border-radius: 20px;
-            font-size: 0.75rem;
+            padding: 0.38rem 0.95rem;
+            background: var(--ad-soft, rgba(34, 197, 94, 0.12));
+            color: var(--ad-accent, var(--green-600));
+            border: 1px solid var(--ad-soft-border, rgba(34, 197, 94, 0.25));
+            border-radius: 999px;
+            font-size: 0.76rem;
             font-weight: 600;
+            position: relative;
+            z-index: 1;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+            transition: background 0.25s ease, color 0.25s ease, transform 0.25s ease;
+        }
+        .home-ad-tile:hover .ad-cta-mini {
+            background: var(--ad-accent, var(--green-600));
+            color: #fff;
+            transform: translateX(3px);
         }
 
         /* Home ad cards with image + dimension variants */
@@ -2060,7 +2139,7 @@
         .hero-banner {
             position: relative;
             width: 100%;
-            min-height: clamp(470px, 66vh, 610px);
+            min-height: clamp(510px, 70vh, 650px);
             overflow: hidden;
             background: var(--bg);
         }
@@ -2069,7 +2148,7 @@
             position: relative;
             width: 100%;
             height: 100%;
-            min-height: clamp(470px, 66vh, 610px);
+            min-height: clamp(510px, 70vh, 650px);
         }
         .ks-stats-strip {
             width: 100%;
@@ -2085,11 +2164,11 @@
             grid-template-columns: repeat(4, 1fr);
         }
         .ks-stat-cell {
-            padding: 1.55rem 1.4rem;
+            padding: 1.15rem 1.25rem;
             border-right: 1px solid var(--border);
             display: flex;
             flex-direction: column;
-            gap: 0.35rem;
+            gap: 0.2rem;
         }
         .ks-stat-cell:last-child {
             border-right: none;
@@ -8884,7 +8963,7 @@
         </div>
 
         <!-- MARKETPLACE PREVIEW — categories + Flipkart-style cards -->
-        <section class="shop-section reveal" id="marketplace" style="padding-top:1.1rem;">
+        <section class="shop-section reveal" id="marketplace" style="margin-top:0 !important;padding-top:0.75rem !important;">
             <div class="shop-header" style="justify-content:center;text-align:center;flex-direction:column;gap:0.35rem;">
                 <h3><span data-i18n="shopMarketplace">Shop · Marketplace</span></h3>
                 <p class="shop-subtitle" style="margin:0;" data-i18n="shopSubtitle">Buy full packs or partial quantities — seeds, fertilizers, tools &amp; more</p>
@@ -8910,20 +8989,35 @@
 
         <!-- HOME AD TILES -->
         <div class="home-ads-row below-marketplace-edge" id="homeAdsRow">
-            <div class="home-ad-tile" style="background:linear-gradient(135deg,#1a4f1a,#3d8b3a);" onclick="goToMarketplaceCategory('Seeds')">
-                <h4>Quality Seeds</h4>
-                <p>Hybrid &amp; local varieties for Terai and hills</p>
-                <span class="ad-cta-mini">Shop seeds →</span>
+            <div class="home-ad-tile" style="--ad-accent:#16a34a;--ad-soft:rgba(22,163,74,0.12);--ad-soft-border:rgba(22,163,74,0.28);--ad-glow:rgba(34,197,94,0.22);" onclick="goToMarketplaceCategory('Seeds')">
+                <div class="ad-card-top">
+                    <div>
+                        <h4>Quality Seeds</h4>
+                        <p>Hybrid &amp; local varieties for Terai and hills</p>
+                    </div>
+                    <span class="ad-icon-badge"><i class="ph ph-plant"></i></span>
+                </div>
+                <span class="ad-cta-mini">Shop seeds <i class="ph ph-arrow-right"></i></span>
             </div>
-            <div class="home-ad-tile" style="background:linear-gradient(135deg,#8a5a10,#b87a2a);" onclick="goToMarketplaceCategory('Fertilizers')">
-                <h4>Fertilizers &amp; Soil</h4>
-                <p>NPK, DAP, organic compost — fair prices</p>
-                <span class="ad-cta-mini">Explore →</span>
+            <div class="home-ad-tile" style="--ad-accent:#d97706;--ad-soft:rgba(217,119,6,0.12);--ad-soft-border:rgba(217,119,6,0.28);--ad-glow:rgba(245,158,11,0.22);" onclick="goToMarketplaceCategory('Fertilizers')">
+                <div class="ad-card-top">
+                    <div>
+                        <h4>Fertilizers &amp; Soil</h4>
+                        <p>NPK, DAP, organic compost — fair prices</p>
+                    </div>
+                    <span class="ad-icon-badge"><i class="ph ph-drop"></i></span>
+                </div>
+                <span class="ad-cta-mini">Explore <i class="ph ph-arrow-right"></i></span>
             </div>
-            <div class="home-ad-tile" style="background:linear-gradient(135deg,#1e3a5f,#2a6b8a);" onclick="filterHomeCategory('rent')">
-                <h4>Rent Equipment</h4>
-                <p>Tillers, sprayers &amp; more by the day</p>
-                <span class="ad-cta-mini">View rentals →</span>
+            <div class="home-ad-tile" style="--ad-accent:#0284c7;--ad-soft:rgba(2,132,199,0.12);--ad-soft-border:rgba(2,132,199,0.28);--ad-glow:rgba(56,189,248,0.22);" onclick="filterHomeCategory('rent')">
+                <div class="ad-card-top">
+                    <div>
+                        <h4>Rent Equipment</h4>
+                        <p>Tillers, sprayers &amp; more by the day</p>
+                    </div>
+                    <span class="ad-icon-badge"><i class="ph ph-tractor"></i></span>
+                </div>
+                <span class="ad-cta-mini">View rentals <i class="ph ph-arrow-right"></i></span>
             </div>
         </div>
 
@@ -21202,6 +21296,8 @@ const account = {
                 '</div>' +
                 '<p style="font-size:0.82rem;color:var(--text-muted);margin-bottom:1rem;">Provide your seller details for Admin verification before listing products.</p>' +
                 '<form onsubmit="submitSellerOnboarding(event)" style="display:flex;flex-direction:column;gap:0.75rem;">' +
+                '<div><label style="font-size:0.8rem;font-weight:600;display:block;margin-bottom:0.25rem;">Full Name *</label>' +
+                '<input type="text" id="soFullName" required placeholder="Your full name" style="width:100%;padding:0.55rem;border:1.5px solid var(--border);border-radius:8px;background:var(--input-bg,#fff);color:var(--text-primary);" /></div>' +
                 '<div><label style="font-size:0.8rem;font-weight:600;display:block;margin-bottom:0.25rem;">Seller Type *</label>' +
                 '<select id="soSellerType" required style="width:100%;padding:0.55rem;border:1.5px solid var(--border);border-radius:8px;background:var(--input-bg,#fff);color:var(--text-primary);">' +
                 '<option value="farmer">Farmer / Producer</option>' +
@@ -21224,21 +21320,39 @@ const account = {
                 '</form></div>';
             document.body.appendChild(modal);
         }
+        if (profile) {
+            const nameEl = document.getElementById('soFullName');
+            if (nameEl && profile.name) nameEl.value = profile.name;
+            const phoneEl = document.getElementById('soPhone');
+            if (phoneEl && profile.phone) phoneEl.value = profile.phone;
+            const locEl = document.getElementById('soLocation');
+            if (locEl && profile.location) locEl.value = profile.location;
+            const typeEl = document.getElementById('soSellerType');
+            if (typeEl && profile.role && ['farmer', 'dealer', 'equipment', 'supplier'].includes(profile.role)) typeEl.value = profile.role;
+            const bizEl = document.getElementById('soBusinessName');
+            if (bizEl && profile.business_name) bizEl.value = profile.business_name;
+            const regEl = document.getElementById('soRegNo');
+            if (regEl && profile.reg_no) regEl.value = profile.reg_no;
+            const prodEl = document.getElementById('soProducts');
+            if (prodEl && profile.primary_products) prodEl.value = profile.primary_products;
+        }
         modal.style.display = 'flex';
     };
 
     window.submitSellerOnboarding = async function (e) {
         e.preventDefault();
         const user = (window.state && window.state.user) || {};
+        const fullName = (document.getElementById('soFullName')?.value || user.name || '').trim();
         const sellerType = document.getElementById('soSellerType').value;
         const businessName = document.getElementById('soBusinessName').value.trim();
         const phone = document.getElementById('soPhone').value.trim();
         const location = document.getElementById('soLocation').value.trim();
         const regNo = document.getElementById('soRegNo').value.trim();
         const products = document.getElementById('soProducts').value.trim();
+        const resolvedRole = sellerType === 'dealer' ? 'dealer' : (sellerType === 'equipment' ? 'equipment' : 'farmer');
         const app = {
             id: user.id || ('seller_' + Date.now()),
-            name: user.name || businessName,
+            name: fullName || businessName,
             email: user.identifier || '',
             sellerType: sellerType,
             businessName: businessName,
@@ -21254,10 +21368,17 @@ const account = {
         if (idx >= 0) apps[idx] = app; else apps.unshift(app);
         localStorage.setItem('krishi_seller_applications', JSON.stringify(apps));
         if (user.id) localStorage.setItem('krishi_seller_profile_' + user.id, JSON.stringify(app));
+        if (window.state && window.state.user) {
+            window.state.user.name = fullName || window.state.user.name;
+            window.state.role = resolvedRole;
+            window.state.user.role = resolvedRole;
+            if (typeof window.saveState === 'function') window.saveState();
+        }
         if (window.krishiBackend && window.krishiBackend.supabase && user.id) {
             try {
                 await window.krishiBackend.supabase.from('profiles').update({
-                    role: sellerType === 'dealer' ? 'dealer' : 'farmer',
+                    name: fullName || user.name || businessName,
+                    role: resolvedRole,
                     phone: phone,
                     location: location,
                     seller_type: sellerType,
