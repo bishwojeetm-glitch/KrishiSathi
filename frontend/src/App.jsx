@@ -240,7 +240,8 @@ export default function App() {
       apiRequest('/videos').catch(() => []),
       apiRequest('/rent-equipment').catch(() => []),
       apiRequest('/hero-slides').catch(() => []),
-    ]).then(([products, blogs, brands, videos, rentEquipment, heroSlides]) => {
+      apiRequest('/campaigns').catch(() => []),
+    ]).then(([products, blogs, brands, videos, rentEquipment, heroSlides, campaigns]) => {
       if (!window.state) return;
       window.state.products = Array.isArray(products) ? products : [];
       window.state.blogs = Array.isArray(blogs) ? blogs : [];
@@ -248,6 +249,7 @@ export default function App() {
       window.state.videos = Array.isArray(videos) ? videos : [];
       window.state.rentEquipment = Array.isArray(rentEquipment) ? rentEquipment : [];
       window.state.heroSlides = Array.isArray(heroSlides) ? heroSlides : [];
+      window.state.campaigns = Array.isArray(campaigns) ? campaigns : [];
 
       // Keep localStorage lists hydrated from Supabase (authoritative source)
       try {
@@ -275,6 +277,23 @@ export default function App() {
               _syncedToSupabase: true,
             })))
           );
+        }
+        if (Array.isArray(brands) && brands.length > 0) {
+          localStorage.setItem(
+            window.KS_BRANDS_KEY || 'krishi_brands_v1',
+            JSON.stringify(brands.map((b) => ({ ...b, _syncedToSupabase: true })))
+          );
+          if (typeof window.renderBrandSpotlight === 'function') window.renderBrandSpotlight();
+          if (typeof window.renderBrandSpotlightEditor === 'function') window.renderBrandSpotlightEditor();
+        }
+        if (Array.isArray(campaigns) && campaigns.length > 0) {
+          localStorage.setItem(
+            window.ADS_KEY || 'krishi_ads_v2',
+            JSON.stringify(campaigns.map((c) => ({ ...c, expiresAt: c.expiresAt || c.expires_at || '', _syncedToSupabase: true })))
+          );
+          if (typeof window.renderKrishiAds === 'function') window.renderKrishiAds();
+          if (typeof window.renderHomeAdBanner === 'function') window.renderHomeAdBanner();
+          if (typeof window.renderAdminAds === 'function') window.renderAdminAds();
         }
         if (Array.isArray(heroSlides)) {
           const normalizedSlides = heroSlides.map((s) => ({
@@ -388,6 +407,65 @@ export default function App() {
         });
       };
     }
+
+    // Helper to diff-sync any localStorage list (brands, campaigns/ads) to Supabase
+    function attachSupabaseListSync(fnName, storageKey, endpoint) {
+      if (typeof window[fnName] !== 'function') return;
+      const origFn = window[fnName];
+      window[fnName] = function (list) {
+        let prevList = [];
+        try {
+          const raw = localStorage.getItem(storageKey);
+          prevList = raw ? JSON.parse(raw) : [];
+          if (!Array.isArray(prevList)) prevList = [];
+        } catch (_) {
+          prevList = [];
+        }
+        origFn(list);
+        if (!Array.isArray(list)) return;
+
+        const prevMap = new Map(prevList.map((x) => [String(x.id), x]));
+        const nextMap = new Map(list.map((x) => [String(x.id), x]));
+
+        prevMap.forEach((_prevItem, id) => {
+          if (!nextMap.has(id)) {
+            apiRequest(`${endpoint}/${encodeURIComponent(id)}`, { method: 'DELETE' })
+              .catch((err) => console.error(`Failed to delete ${endpoint}/${id} in Supabase:`, err));
+          }
+        });
+
+        list.forEach((item) => {
+          if (!item) return;
+          const idStr = String(item.id);
+          const prevItem = prevMap.get(idStr);
+          if (!prevItem) {
+            if (item._syncedToSupabase) return;
+            item._syncedToSupabase = true;
+            const payload = { ...item };
+            delete payload._syncedToSupabase;
+            apiRequest(endpoint, {
+              method: 'POST',
+              body: JSON.stringify(payload),
+            }).then((created) => {
+              if (created && created.id && String(created.id) !== String(item.id)) {
+                item.id = created.id;
+                origFn(list);
+              }
+            }).catch((err) => console.error(`Failed to create ${endpoint} in Supabase:`, err));
+          } else if (JSON.stringify(prevItem) !== JSON.stringify(item)) {
+            const payload = { ...item };
+            delete payload._syncedToSupabase;
+            apiRequest(`${endpoint}/${encodeURIComponent(item.id)}`, {
+              method: 'PUT',
+              body: JSON.stringify(payload),
+            }).catch((err) => console.error(`Failed to update ${endpoint}/${item.id} in Supabase:`, err));
+          }
+        });
+      };
+    }
+
+    attachSupabaseListSync('saveBrands', window.KS_BRANDS_KEY || 'krishi_brands_v1', '/brands');
+    attachSupabaseListSync('saveKrishiAds', window.ADS_KEY || 'krishi_ads_v2', '/campaigns');
 
     return () => {
       subscription.unsubscribe();

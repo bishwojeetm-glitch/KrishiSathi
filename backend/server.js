@@ -624,6 +624,33 @@ app.delete('/api/brands/:id', authenticateToken, async (req, res) => {
   res.json({ deleted: true, id: req.params.id });
 });
 
+app.get('/api/campaigns', async (_req, res) => {
+  const { data, error } = await supabase.from('campaigns').select('*').order('created_at', { ascending: false });
+  if (error) return res.status(500).json({ error: error.message });
+  res.json(data || []);
+});
+
+app.post('/api/campaigns', authenticateToken, async (req, res) => {
+  const client = req.user.supabaseToken ? createScopedClient(req.user.supabaseToken) : supabase;
+  const { data, error } = await safeInsert(client, 'campaigns', req.body || {});
+  if (error) return res.status(400).json({ error: error.message });
+  res.status(201).json(data);
+});
+
+app.put('/api/campaigns/:id', authenticateToken, async (req, res) => {
+  const client = req.user.supabaseToken ? createScopedClient(req.user.supabaseToken) : supabase;
+  const { data, error } = await safeUpdate(client, 'campaigns', req.params.id, req.body || {});
+  if (error) return res.status(400).json({ error: error.message });
+  res.json(data);
+});
+
+app.delete('/api/campaigns/:id', authenticateToken, async (req, res) => {
+  const client = req.user.supabaseToken ? createScopedClient(req.user.supabaseToken) : supabase;
+  const { error } = await client.from('campaigns').delete().eq('id', req.params.id);
+  if (error) return res.status(400).json({ error: error.message });
+  res.json({ deleted: true, id: req.params.id });
+});
+
 app.get('/api/videos', async (_req, res) => {
   const { data, error } = await supabase.from('videos').select('*').order('created_at', { ascending: false });
   if (error) return res.status(500).json({ error: error.message });
