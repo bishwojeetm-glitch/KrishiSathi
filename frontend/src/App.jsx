@@ -70,6 +70,25 @@ async function syncSupabaseUserToState(session) {
   if (typeof window.saveState === 'function') window.saveState();
   if (typeof window.updateCartBadge === 'function') window.updateCartBadge();
 
+  // Hydrate orders from Supabase for authenticated user
+  apiRequest('/orders').then((orders) => {
+    if (Array.isArray(orders) && window.state) {
+      window.state.orders = orders.map((o) => ({
+        ...o,
+        buyerRole: o.buyerRole || o.buyer_role || '',
+        buyerId: o.buyerId || o.buyer_id || null,
+        buyerPhone: o.buyerPhone || o.buyer_phone || '',
+        buyerEmail: o.buyerEmail || o.buyer_email || '',
+        deliveryLocation: o.deliveryLocation || o.delivery_location || '',
+        paymentMethod: o.paymentMethod || o.payment_method || '',
+        paymentInfo: o.paymentInfo || o.payment_info || '',
+        createdAt: o.createdAt || o.created_at || '',
+      }));
+      if (typeof window.renderOrders === 'function') window.renderOrders();
+      if (typeof window.saveState === 'function') window.saveState();
+    }
+  }).catch(() => {});
+
   const isSellerRole = !['customer', 'admin', 'superadmin'].includes(role);
   const isMissingSellerDetails = !profile.phone || !profile.location || !profile.business_name || !profile.reg_no;
   if ((pendingRole && pendingRole !== 'customer') || (isSellerRole && (isMissingSellerDetails || !localStorage.getItem('krishi_seller_profile_' + profile.id)))) {

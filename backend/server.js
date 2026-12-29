@@ -748,26 +748,30 @@ app.get('/api/orders', authenticateToken, async (req, res) => {
 
 app.post('/api/orders', authenticateToken, async (req, res) => {
   const client = req.user.supabaseToken ? createScopedClient(req.user.supabaseToken) : supabase;
-  const { product, quantity, unit, price, total, buyer, buyer_role, seller, status, date, payment_method, payment_info } = req.body || {};
-  const { data, error } = await client
-    .from('orders')
-    .insert({
-      product,
-      quantity,
-      unit,
-      price,
-      total,
-      buyer: buyer || req.user.name,
-      buyer_id: req.user.id,
-      buyer_role: buyer_role || req.user.role,
-      seller: seller || 'Unknown',
-      status: status || 'Pending',
-      date: date || new Date().toISOString().slice(0, 10),
-      payment_method: payment_method || 'cod',
-      payment_info: payment_info || '',
-    })
-    .select()
-    .single();
+  const {
+    product, quantity, unit, price, total, buyer, buyer_role,
+    buyer_phone, buyer_email, delivery_location,
+    seller, status, date, payment_method, payment_info
+  } = req.body || {};
+  const payload = {
+    product,
+    quantity,
+    unit,
+    price,
+    total,
+    buyer: buyer || req.user.name,
+    buyer_id: req.user.id,
+    buyer_role: buyer_role || req.user.role,
+    buyer_phone: buyer_phone || '',
+    buyer_email: buyer_email || '',
+    delivery_location: delivery_location || '',
+    seller: seller || 'Unknown',
+    status: status || 'Pending',
+    date: date || new Date().toISOString().slice(0, 10),
+    payment_method: payment_method || 'cod',
+    payment_info: payment_info || '',
+  };
+  const { data, error } = await safeInsert(client, 'orders', payload);
   if (error) return res.status(400).json({ error: error.message });
   res.status(201).json(data);
 });

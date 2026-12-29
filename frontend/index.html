@@ -10349,8 +10349,9 @@
             </div>
             <div id="deliveryLocationBar" style="background:var(--surface-2);border-radius:var(--radius-sm);padding:0.65rem 0.8rem;margin-bottom:0.65rem;border:1px solid var(--border);">
                 <div style="font-weight:600;font-size:0.82rem;margin-bottom:0.45rem;display:flex;align-items:center;gap:0.35rem;color:var(--text-primary);">
-                    <i class="ph ph-map-pin" style="color:var(--green-600);font-size:1rem;"></i> Delivery Location
+                    <i class="ph ph-phone" style="color:var(--green-600);font-size:1rem;"></i> Contact Number &amp; Live Location *
                 </div>
+                <input type="tel" id="deliveryPhoneInput" placeholder="Phone number * (e.g. 98XXXXXXXX)" oninput="localStorage.setItem('krishi_delivery_phone', this.value.trim());" style="width:100%;margin-bottom:0.45rem;padding:0.45rem 0.65rem;border:1.5px solid var(--border);border-radius:8px;background:var(--input-bg,#fff);color:var(--text-primary);font-size:0.82rem;box-sizing:border-box;" />
                 <div style="display:flex;flex-wrap:wrap;gap:0.5rem;align-items:center;">
                     <select id="deliveryDistrictSelect" onchange="setDeliveryLocation(this.value)" style="flex:1;min-width:170px;padding:0.4rem 0.65rem;border:1.5px solid var(--border);border-radius:8px;background:var(--input-bg,#fff);color:var(--text-primary);font-size:0.82rem;font-weight:500;">
                         <option value="">Select District / Area...</option>
@@ -10366,7 +10367,7 @@
                         <option value="Nepalgunj (Banke)">Nepalgunj (Banke)</option>
                     </select>
                     <button type="button" onclick="detectDeliveryLocation()" style="display:inline-flex;align-items:center;gap:0.35rem;padding:0.42rem 0.75rem;background:var(--green-600);color:#fff;border:none;border-radius:8px;font-size:0.78rem;font-weight:600;cursor:pointer;white-space:nowrap;">
-                        <i class="ph ph-crosshair"></i> Use Current Location
+                        <i class="ph ph-crosshair"></i> Use Live Location
                     </button>
                 </div>
                 <input type="text" id="deliveryAddressDetail" placeholder="Street / Tole / Landmark (optional)" oninput="if(this.value.trim()) localStorage.setItem('krishi_delivery_address', this.value.trim());" style="width:100%;margin-top:0.45rem;padding:0.4rem 0.65rem;border:1.5px solid var(--border);border-radius:8px;background:var(--input-bg,#fff);color:var(--text-primary);font-size:0.8rem;box-sizing:border-box;" />
@@ -10378,7 +10379,6 @@
                     <div class="payment-method active" data-method="esewa"><i class="ph ph-wallet" style="color:#60BB46;"></i> eSewa</div>
                     <div class="payment-method" data-method="cod"><i class="ph ph-money"></i> Cash on Delivery</div>
                 </div>
-            </div>
             </div>
             <div id="paymentDetails"></div>
             <div style="display:flex;gap:0.5rem;margin-top:0.5rem;justify-content:flex-end;flex-wrap:wrap;">
@@ -15181,10 +15181,12 @@
                 p.stock = Math.max(0, p.stock - item.quantity);
                 const buyer = (state.user && state.user.name) || sellerNameForRole(state.role);
                 const now = new Date();
-                const buyerPhone = (state.user && (state.user.phone || (state.user.identifier && !String(state.user.identifier).includes('@') ? state.user.identifier : ''))) || '';
+                const buyerPhoneInput = document.getElementById('deliveryPhoneInput');
+                const buyerPhone = (buyerPhoneInput && buyerPhoneInput.value.trim()) || localStorage.getItem('krishi_delivery_phone') || (state.user && (state.user.phone || (state.user.identifier && !String(state.user.identifier).includes('@') ? state.user.identifier : ''))) || '';
                 const buyerEmail = (state.user && (state.user.email || (state.user.identifier && String(state.user.identifier).includes('@') ? state.user.identifier : ''))) || '';
                 const delLoc = (typeof getSelectedDeliveryLocation === 'function' ? getSelectedDeliveryLocation() : '') || localStorage.getItem('krishi_delivery_location') || '';
-                state.orders.push({
+                const orderInfo = [paymentInfo, buyerPhone ? ('Phone: ' + buyerPhone) : '', delLoc ? ('Loc: ' + delLoc) : ''].filter(Boolean).join(' | ');
+                const localOrder = {
                     id: state.nextId++,
                     product: p.name,
                     quantity: item.quantity,
@@ -15206,31 +15208,51 @@
                     createdAt: now.toISOString(),
                     productId: p.id,
                     paymentMethod: method,
-                    paymentInfo: paymentInfo,
-                });
+                    paymentInfo: orderInfo,
+                };
+                state.orders.push(localOrder);
                 try {
                     const tok = localStorage.getItem('krishi_sathi_auth_token');
-                    if (tok) {
-                        fetch('/api/orders', {
-                            method: 'POST',
-                            headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + tok },
-                            body: JSON.stringify({
-                                product: p.name,
-                                quantity: item.quantity,
-                                unit: p.unit,
-                                price: p.price,
-                                total: p.price * item.quantity,
-                                buyer: buyer,
-                                buyer_role: state.role,
-                                seller: p.seller || 'Unknown',
-                                status: status || 'paid',
-                                date: now.toISOString().slice(0, 10),
-                                payment_method: method,
-                                payment_info: paymentInfo
-                            })
-                        }).catch(function () {});
-                    }
-                } catch (_) {}
+                    const headers = { 'Content-Type': 'application/json' };
+                    if (tok) headers['Authorization'] = 'Bearer ' + tok;
+                    fetch('/api/orders', {
+                        method: 'POST',
+                        headers: headers,
+                        body: JSON.stringify({
+                            product: p.name,
+                            quantity: item.quantity,
+                            unit: p.unit,
+                            price: p.price,
+                            total: p.price * item.quantity,
+                            buyer: buyer,
+                            buyer_role: state.role,
+                            buyer_phone: buyerPhone,
+                            buyer_email: buyerEmail,
+                            delivery_location: delLoc,
+                            seller: p.seller || 'Unknown',
+                            status: status || 'paid',
+                            date: now.toISOString().slice(0, 10),
+                            payment_method: method,
+                            payment_info: orderInfo
+                        })
+                    }).then(function (res) {
+                        return res.json().then(function (data) {
+                            if (!res.ok) {
+                                console.error('Failed to save order to Supabase:', data);
+                                if (typeof showToast === 'function') showToast('Order saved locally, DB sync failed: ' + (data.error || res.status), 'ph-warning-circle');
+                                return;
+                            }
+                            if (data && data.id) {
+                                localOrder.id = data.id;
+                                saveState();
+                            }
+                        });
+                    }).catch(function (err) {
+                        console.error('Order DB sync error:', err);
+                    });
+                } catch (err) {
+                    console.error('Order DB sync exception:', err);
+                }
                 orderCount++;
             });
             state.cart = [];
@@ -15253,6 +15275,13 @@
             }
             if (state.cart.length === 0) { showToast('Your cart is empty.', 'ph-warning-circle'); return; }
 
+            const phoneEl = document.getElementById('deliveryPhoneInput');
+            const phoneVal = (phoneEl && phoneEl.value.trim()) || localStorage.getItem('krishi_delivery_phone') || '';
+            if (!phoneVal || phoneVal.replace(/\D/g, '').length < 7) {
+                showToast('Please enter a valid contact phone number first.', 'ph-phone');
+                if (phoneEl) phoneEl.focus();
+                return;
+            }
             const deliveryLoc = getSelectedDeliveryLocation();
             if (!deliveryLoc) {
                 showToast('Please select or detect a delivery location first.', 'ph-map-pin');
