@@ -686,16 +686,14 @@ app.get('/api/hero-slides', async (_req, res) => {
 
 app.post('/api/hero-slides', authenticateToken, async (req, res) => {
   const client = req.user.supabaseToken ? createScopedClient(req.user.supabaseToken) : supabase;
-  const { data, error } = await client.from('hero_slides').insert(req.body).select().single();
+  const { data, error } = await safeInsert(client, 'hero_slides', req.body || {});
   if (error) return res.status(400).json({ error: error.message });
   res.status(201).json(data);
 });
 
 app.put('/api/hero-slides/:id', authenticateToken, async (req, res) => {
   const client = req.user.supabaseToken ? createScopedClient(req.user.supabaseToken) : supabase;
-  const payload = { ...req.body };
-  delete payload.id;
-  const { data, error } = await client.from('hero_slides').update(payload).eq('id', req.params.id).select().single();
+  const { data, error } = await safeUpdate(client, 'hero_slides', req.params.id, req.body || {});
   if (error) return res.status(400).json({ error: error.message });
   res.json(data);
 });

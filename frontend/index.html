@@ -8890,7 +8890,7 @@
         <!-- HERO BANNER -->
         <section class="hero-banner" id="heroBanner">
             <div class="hero-carousel" id="heroCarousel">
-                <div class="hero-slide active" style="background-image:url('https://images.unsplash.com/photo-1625246333195-78d9c38ad449?w=1600&q=80');">
+                <div class="hero-slide active" style="background:linear-gradient(135deg,#0f2e1d,#1a4f31);">
                     <div class="hero-slide-inner">
                         <div class="hero-badge"><i class="ph ph-storefront"></i> Sell &amp; Buy · Nepal</div>
                         <h1>Your farm marketplace — <span style="color:var(--gold);">Krishi Sathi</span></h1>
@@ -8903,7 +8903,7 @@
                         </div>
                     </div>
                 </div>
-                <div class="hero-slide" style="background-image:url('https://images.unsplash.com/photo-1560493676-04071c5f750f?w=1600&q=80');">
+                <div class="hero-slide" style="background:linear-gradient(135deg,#0f2e1d,#1a4f31);">
                     <div class="hero-slide-inner">
                         <div class="hero-badge"><i class="ph ph-storefront"></i> Marketplace</div>
                         <h1>Buy &amp; Sell Direct — No Middlemen</h1>
@@ -8914,7 +8914,7 @@
                         </div>
                     </div>
                 </div>
-                <div class="hero-slide" style="background-image:url('https://images.unsplash.com/photo-1464226184884-fa280b87c399?w=1600&q=80');">
+                <div class="hero-slide" style="background:linear-gradient(135deg,#0f2e1d,#1a4f31);">
                     <div class="hero-slide-inner">
                         <div class="hero-badge"><i class="ph ph-handshake"></i> Trusted trade</div>
                         <h1>Fair deals · Direct from farm</h1>
@@ -11604,7 +11604,7 @@
             const role = state.role;
             const allowed = {
                 farmer: ['dashboard', 'marketplace', 'sell', 'inventory', 'calendar', 'orders', 'recommendations', 'my-rent', 'requests', 'category-access'],
-                customer: ['dashboard', 'marketplace', 'orders', 'cart', 'recommendations'],
+                customer: ['dashboard', 'marketplace', 'orders', 'requests', 'cart', 'recommendations'],
                 dealer: ['dashboard', 'marketplace', 'sell', 'inventory', 'orders', 'my-rent', 'category-access'],
                 equipment: ['dashboard', 'marketplace', 'orders', 'my-rent', 'requests'],
                 superadmin: ['dashboard', 'marketplace', 'sell', 'inventory', 'admin-products', 'calendar', 'orders',
@@ -13289,8 +13289,15 @@
                 }
             });
 
-            // Rent requests — visible to superadmin and equipment owners (farmers/dealers)
+            // Rent requests — visible to superadmin, equipment owners (farmers/dealers/equipment), and customer's own requests
             rentReqs.forEach((rr, idx) => {
+                if (role === 'customer') {
+                    const myName = (state.user && state.user.name) || '';
+                    const myId = (state.user && state.user.id) || null;
+                    const matchId = myId && rr.byId && String(rr.byId) === String(myId);
+                    const matchName = myName && rr.by && String(rr.by).toLowerCase() === String(myName).toLowerCase();
+                    if (!matchId && !matchName) return;
+                }
                 const eq = equipment.find(e => String(e.id) === String(rr.equipmentId) || String(e._id) === String(rr.equipmentId));
                 const eqName = eq ? eq.name : ('Equipment #' + (rr.equipmentId || idx));
                 const when = rr.at ? new Date(rr.at).toLocaleString() : '';
@@ -15447,71 +15454,8 @@
         // ============================================================
         function seedData() {
             if (!state.products || state.products.length === 0) {
-                // Categories: Vegetables, Fertilizers, Seeds, Machinery & Tools — photos via list-product upload
-                const demos = [
-                    { name: 'Fresh Ginger', price: 120, stock: 250, unit: 'kg', category: 'Vegetables', image: '',
-                        moq: '20 kg', location: 'Salyan, Nepal', description: 'Fresh hill ginger. Bulk lots for traders and processors.',
-                        listingType: 'bulk', negotiable: true, seller: 'Farmer', sellerRole: 'farmer', verified: true },
-                    { name: 'Tomato (Local)', price: 45, stock: 180, unit: 'kg', category: 'Vegetables', image: '',
-                        moq: '10 kg', location: 'Kavre, Nepal', description: 'Fresh local tomatoes from mid-hills.',
-                        listingType: 'retail', negotiable: false, seller: 'Farmer', sellerRole: 'farmer', verified: true },
-                    { name: 'Potato (Hill)', price: 38, stock: 400, unit: 'kg', category: 'Vegetables', image: '',
-                        moq: '25 kg', location: 'Mustang, Nepal', description: 'Cool-climate potatoes from high hills.',
-                        listingType: 'bulk', negotiable: true, seller: 'Farmer', sellerRole: 'farmer', verified: false },
-                    { name: 'Urea Fertilizer', price: 28, stock: 1000, unit: 'kg', category: 'Fertilizers', image: '',
-                        moq: '50 kg', location: 'Biratnagar, Nepal', description: 'Quality urea for rice and maize. Retail packs available.',
-                        listingType: 'retail', negotiable: false, seller: 'Dealer', sellerRole: 'dealer', verified: false },
-                    { name: 'Organic Compost 25kg', price: 450, stock: 200, unit: 'bag', category: 'Fertilizers', image: '',
-                        moq: '2 bags', location: 'Bhaktapur, Nepal', description: 'Well-rotted farm compost for vegetables and rice nurseries.',
-                        listingType: 'retail', negotiable: false, seller: 'Dealer', sellerRole: 'dealer', verified: false },
-                    { name: 'NPK Complex 20-20-0', price: 52, stock: 600, unit: 'kg', category: 'Fertilizers', image: '',
-                        moq: '25 kg', location: 'Butwal, Nepal', description: 'Balanced NPK for cereals and vegetables.',
-                        listingType: 'retail', negotiable: false, seller: 'Dealer', sellerRole: 'dealer', verified: true },
-                    { name: 'Hybrid Maize Seed', price: 450, stock: 200, unit: 'kg', category: 'Seeds', image: '',
-                        moq: '5 kg', location: 'Kavre, Nepal', description: 'High-yield hybrid maize suitable for mid-hills.',
-                        listingType: 'retail', negotiable: false, seller: 'Dealer', sellerRole: 'dealer', verified: true },
-                    { name: 'Potato Seed (Local)', price: 55, stock: 300, unit: 'kg', category: 'Seeds', image: '',
-                        moq: '20 kg', location: 'Mustang, Nepal', description: 'Cool-climate seed potato from high hills.',
-                        listingType: 'bulk', negotiable: true, seller: 'Farmer', sellerRole: 'farmer', verified: false },
-                    { name: 'Tomato Seed (Hybrid)', price: 850, stock: 60, unit: 'pack', category: 'Seeds', image: '',
-                        moq: '1', location: 'Kathmandu, Nepal', description: 'High-yield hybrid tomato seed for plastic houses and open field.',
-                        listingType: 'retail', negotiable: false, seller: 'Dealer', sellerRole: 'dealer', verified: true },
-                    { name: 'Mustard Seed (Local)', price: 140, stock: 180, unit: 'kg', category: 'Seeds', image: '',
-                        moq: '5 kg', location: 'Dang, Nepal', description: 'Local mustard seed for oil and greens.',
-                        listingType: 'retail', negotiable: false, seller: 'Farmer', sellerRole: 'farmer', verified: false },
-                    { name: 'Hand Sickle Set', price: 650, stock: 40, unit: 'set', category: 'Machinery & Tools', image: '',
-                        moq: '1', location: 'Pokhara, Nepal', description: 'Durable steel sickles for harvest — 3-piece set.',
-                        listingType: 'retail', negotiable: false, seller: 'Dealer', sellerRole: 'dealer', verified: true },
-                    { name: 'Garden Sprayer 16L', price: 1850, stock: 35, unit: 'pcs', category: 'Machinery & Tools', image: '',
-                        moq: '1', location: 'Butwal, Nepal', description: 'Manual backpack sprayer for pesticides and foliar feed.',
-                        listingType: 'retail', negotiable: false, seller: 'Dealer', sellerRole: 'dealer', verified: true },
-                    { name: 'Power Tiller (Mini)', price: 85000, stock: 6, unit: 'unit', category: 'Machinery & Tools', image: '',
-                        moq: '1', location: 'Kathmandu, Nepal', description: 'Compact power tiller for small and mid-size farms.',
-                        listingType: 'retail', negotiable: true, seller: 'Dealer', sellerRole: 'dealer', verified: true },
-                    { name: 'DAP Fertilizer', price: 62, stock: 800, unit: 'kg', category: 'Fertilizers', image: '',
-                        moq: '50 kg', location: 'Birgunj, Nepal', description: 'Di-ammonium phosphate for basal application in rice and wheat. Nepal market standard bag sizes available.',
-                        listingType: 'retail', negotiable: false, seller: 'Dealer', sellerRole: 'dealer', verified: true },
-                    { name: 'MOP (Potash)', price: 48, stock: 450, unit: 'kg', category: 'Fertilizers', image: '',
-                        moq: '25 kg', location: 'Nepalgunj, Nepal', description: 'Muriate of potash for fruiting crops and potato.',
-                        listingType: 'retail', negotiable: false, seller: 'Dealer', sellerRole: 'dealer', verified: false },
-                    { name: 'Neem Oil 1L', price: 480, stock: 90, unit: 'litre', category: 'Pesticides', image: '',
-                        moq: '1', location: 'Kathmandu, Nepal', description: 'Organic neem oil for soft-bodied pests — IPM friendly.',
-                        listingType: 'retail', negotiable: false, seller: 'Dealer', sellerRole: 'dealer', verified: true },
-                    { name: 'Knapsack Sprayer Brass', price: 2200, stock: 28, unit: 'pcs', category: 'Machinery & Tools', image: '',
-                        moq: '1', location: 'Pokhara, Nepal', description: 'Brass pump sprayer popular in Nepali mid-hills for pesticide and foliar feed.',
-                        listingType: 'retail', negotiable: false, seller: 'Dealer', sellerRole: 'dealer', verified: true },
-                    { name: 'Hand Hoe (Kodalo)', price: 350, stock: 120, unit: 'piece', category: 'Machinery & Tools', image: '',
-                        moq: '1', location: 'Hetauda, Nepal', description: 'Traditional Nepali kodalo for weeding and light tillage.',
-                        listingType: 'retail', negotiable: false, seller: 'Dealer', sellerRole: 'dealer', verified: false },
-                ];
-                demos.forEach(d => {
-                    state.products.push({
-                        id: state.nextId++,
-                        status: 'active',
-                        sellerId: null,
-                        ...d
-                    });
-                });
+                // No auto-seeded demo products — products are managed manually / via Supabase
+                const demos = [];
                 saveState();
             } else {
                 // Migrate old categories if present
@@ -15523,35 +15467,8 @@
                         p.image = ''; // drop emoji placeholders
                     }
                 });
-                const names = new Set(state.products.map(p => p.name));
-                const extra = [
-                    { name: 'Tomato (Local)', price: 45, stock: 180, unit: 'kg', category: 'Vegetables', image: '',
-                        moq: '10 kg', location: 'Kavre, Nepal', description: 'Fresh local tomatoes from mid-hills.',
-                        listingType: 'retail', negotiable: false, seller: 'Farmer', sellerRole: 'farmer', verified: true },
-                    { name: 'NPK Complex 20-20-0', price: 52, stock: 600, unit: 'kg', category: 'Fertilizers', image: '',
-                        moq: '25 kg', location: 'Butwal, Nepal', description: 'Balanced NPK for cereals and vegetables.',
-                        listingType: 'retail', negotiable: false, seller: 'Dealer', sellerRole: 'dealer', verified: true },
-                    { name: 'Tomato Seed (Hybrid)', price: 850, stock: 60, unit: 'pack', category: 'Seeds', image: '',
-                        moq: '1', location: 'Kathmandu, Nepal', description: 'High-yield hybrid tomato seed for plastic houses and open field.',
-                        listingType: 'retail', negotiable: false, seller: 'Dealer', sellerRole: 'dealer', verified: true },
-                    { name: 'Organic Compost 25kg', price: 450, stock: 200, unit: 'bag', category: 'Fertilizers', image: '',
-                        moq: '2 bags', location: 'Bhaktapur, Nepal',
-                        description: 'Well-rotted farm compost for vegetables and rice nurseries.', listingType: 'retail',
-                        negotiable: false, seller: 'Dealer', sellerRole: 'dealer', verified: false },
-                    { name: 'Garden Sprayer 16L', price: 1850, stock: 35, unit: 'pcs', category: 'Machinery & Tools', image: '',
-                        moq: '1', location: 'Butwal, Nepal',
-                        description: 'Manual backpack sprayer for pesticides and foliar feed.', listingType: 'retail',
-                        negotiable: false, seller: 'Dealer', sellerRole: 'dealer', verified: true },
-                ];
-                let added = 0;
-                extra.forEach(d => {
-                    if (!names.has(d.name)) {
-                        state.products.push({ id: state.nextId++, status: 'active', sellerId: null, ...d });
-                        added++;
-                    }
-                });
-                if (added) saveState();
-                saveState();
+                const extra = [];
+                if (extra.length) saveState();
             }
             const statProducts = document.getElementById('statProducts');
             if (statProducts) statProducts.textContent = state.products.filter(p => p.status !== 'archived').length;
@@ -16495,7 +16412,7 @@
         window.HERO_SLIDES_KEY = 'krishi_hero_slides_v1';
         window.DEFAULT_HERO_SLIDES = [
             {
-                image: 'https://images.unsplash.com/photo-1625246333195-78d9c38ad449?w=1600&q=80',
+                image: '',
                 badge: 'Sell & Buy · Nepal',
                 badgeIcon: 'ph-storefront',
                 title: 'Your farm marketplace — <span style="color:var(--gold);">Krishi Sathi</span>',
@@ -16503,7 +16420,7 @@
                 actions: 'default'
             },
             {
-                image: 'https://images.unsplash.com/photo-1560493676-04071c5f750f?w=1600&q=80',
+                image: '',
                 badge: 'Marketplace',
                 badgeIcon: 'ph-storefront',
                 title: 'Buy &amp; Sell Direct — No Middlemen',
@@ -16511,7 +16428,7 @@
                 actions: 'shop'
             },
             {
-                image: 'https://images.unsplash.com/photo-1464226184884-fa280b87c399?w=1600&q=80',
+                image: '',
                 badge: 'Trusted trade',
                 badgeIcon: 'ph-handshake',
                 title: 'Fair deals · Direct from farm',
@@ -16532,27 +16449,66 @@
             }
         };
 
-        window.saveHeroSlides = function() {
+        window.saveHeroSlides = async function() {
             if (!(state.isLoggedIn && state.role === 'superadmin')) {
                 showToast('Only admin can edit hero slides.', 'ph-warning-circle');
                 return;
             }
+            const existing = window.loadHeroSlides();
             const slides = [];
             for (let i = 0; i < 3; i++) {
-                const image = document.getElementById('heroEditImg' + i)?.value?.trim() || window.DEFAULT_HERO_SLIDES[i].image;
+                const prev = existing[i] || {};
+                const image = document.getElementById('heroEditImg' + i)?.value?.trim() || '';
                 const badge = document.getElementById('heroEditBadge' + i)?.value?.trim() || window.DEFAULT_HERO_SLIDES[i].badge;
                 const title = document.getElementById('heroEditTitle' + i)?.value?.trim() || window.DEFAULT_HERO_SLIDES[i].title;
                 const text = document.getElementById('heroEditText' + i)?.value?.trim() || window.DEFAULT_HERO_SLIDES[i].text;
                 const badgeIcon = document.getElementById('heroEditIcon' + i)?.value?.trim() || window.DEFAULT_HERO_SLIDES[i].badgeIcon;
                 slides.push({
+                    id: prev.id || undefined,
                     image, badge, title, text, badgeIcon,
-                    actions: window.DEFAULT_HERO_SLIDES[i]?.actions || 'default'
+                    actions: window.DEFAULT_HERO_SLIDES[i]?.actions || 'default',
+                    sort_order: i
                 });
             }
             localStorage.setItem(window.HERO_SLIDES_KEY, JSON.stringify(slides));
             window.applyHeroSlides(slides);
             window.renderHeroSlidesEditor();
-            showToast('Hero slides saved — home page updated.');
+
+            // Persist hero slides to Supabase so every user sees them
+            if (window.krishiBackend && typeof window.krishiBackend.apiRequest === 'function') {
+                try {
+                    for (let i = 0; i < slides.length; i++) {
+                        const s = slides[i];
+                        const payload = {
+                            image: s.image,
+                            badge: s.badge,
+                            title: s.title,
+                            text: s.text,
+                            subtitle: s.text,
+                            sort_order: i
+                        };
+                        if (s.id) {
+                            await window.krishiBackend.apiRequest('/hero-slides/' + encodeURIComponent(s.id), {
+                                method: 'PUT',
+                                body: JSON.stringify(payload)
+                            });
+                        } else {
+                            const created = await window.krishiBackend.apiRequest('/hero-slides', {
+                                method: 'POST',
+                                body: JSON.stringify(payload)
+                            });
+                            if (created && created.id) slides[i].id = created.id;
+                        }
+                    }
+                    localStorage.setItem(window.HERO_SLIDES_KEY, JSON.stringify(slides));
+                    showToast('Hero slides saved to database — visible to all users!');
+                } catch (err) {
+                    console.error('Failed to sync hero slides to Supabase:', err);
+                    showToast('Slides saved locally, DB sync failed: ' + (err.message || err), 'ph-warning-circle');
+                }
+            } else {
+                showToast('Hero slides saved — home page updated.');
+            }
         };
 
         window.resetHeroSlides = function() {
@@ -20708,7 +20664,7 @@ const account = {
                 roleItems += item('my-rent', 'ph-truck', 'My equipment', 'Rent listings');
                 roleItems += item('requests', 'ph-tray', 'Rent requests', 'Incoming requests');
             } else if (role === 'customer') {
-                // marketplace + orders only
+                roleItems += item('requests', 'ph-tray', 'Rent requests', 'My equipment requests');
             }
 
             let contentLinks = '';

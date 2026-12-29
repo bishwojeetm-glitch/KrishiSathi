@@ -276,6 +276,25 @@ export default function App() {
             })))
           );
         }
+        if (Array.isArray(heroSlides)) {
+          const normalizedSlides = heroSlides.map((s) => ({
+            id: s.id,
+            image: s.image || '',
+            badge: s.badge || '',
+            badgeIcon: s.badgeIcon || s.badge_icon || 'ph-storefront',
+            title: s.title || '',
+            text: s.text || s.subtitle || '',
+            actions: s.actions || 'default',
+            sort_order: s.sort_order ?? 0,
+          }));
+          localStorage.setItem(window.HERO_SLIDES_KEY || 'krishi_hero_slides_v1', JSON.stringify(normalizedSlides));
+          if (typeof window.applyHeroSlides === 'function') {
+            window.applyHeroSlides(normalizedSlides);
+          }
+          if (typeof window.renderHeroSlidesEditor === 'function') {
+            window.renderHeroSlidesEditor();
+          }
+        }
       } catch (e) {
         console.warn('Could not hydrate localStorage from Supabase:', e);
       }
