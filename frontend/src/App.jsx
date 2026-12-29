@@ -228,13 +228,67 @@ export default function App() {
       window.state.rentEquipment = Array.isArray(rentEquipment) ? rentEquipment : [];
       window.state.heroSlides = Array.isArray(heroSlides) ? heroSlides : [];
 
+      // Keep localStorage lists hydrated from Supabase (authoritative source)
+      try {
+        if (Array.isArray(blogs)) {
+          localStorage.setItem(
+            window.KS_BLOGS_KEY || 'krishi_blogs_v1',
+            JSON.stringify(blogs.map((b) => ({ ...b, longDesc: b.longDesc || b.body || '', _syncedToSupabase: true })))
+          );
+        }
+        if (Array.isArray(videos)) {
+          localStorage.setItem(
+            window.KS_VIDEOS_KEY || 'krishi_videos_v1',
+            JSON.stringify(videos.map((v) => ({ ...v, _syncedToSupabase: true })))
+          );
+        }
+        if (Array.isArray(rentEquipment)) {
+          localStorage.setItem(
+            window.KS_RENT_KEY || 'krishi_rent_v1',
+            JSON.stringify(rentEquipment.map((r) => ({
+              ...r,
+              minDays: r.minDays || r.min_days || '',
+              ownerName: r.ownerName || r.owner_name || '',
+              ownerPhone: r.ownerPhone || r.owner_phone || '',
+              ownerEmail: r.ownerEmail || r.owner_email || '',
+              _syncedToSupabase: true,
+            })))
+          );
+        }
+      } catch (e) {
+        console.warn('Could not hydrate localStorage from Supabase:', e);
+      }
+
       if (typeof window.renderMarketplace === 'function') window.renderMarketplace();
       if (typeof window.renderHomeProducts === 'function') window.renderHomeProducts();
       if (typeof window.renderLandingProducts === 'function') window.renderLandingProducts();
-      if (typeof window.renderBlogs === 'function') window.renderBlogs();
-      if (typeof window.renderBrands === 'function') window.renderBrands();
-      if (typeof window.renderVideos === 'function') window.renderVideos();
-      if (typeof window.renderRentEquipment === 'function') window.renderRentEquipment();
+      if (typeof window.renderPublicBlogs === 'function') window.renderPublicBlogs();
+      if (typeof window.renderAdminBlogs === 'function') window.renderAdminBlogs();
+      if (typeof window.renderBrandSpotlight === 'function') window.renderBrandSpotlight();
+      if (typeof window.renderPublicVideos === 'function') window.renderPublicVideos();
+      if (typeof window.renderAdminVideos === 'function') window.renderAdminVideos();
+      if (typeof window.renderPublicRent === 'function') window.renderPublicRent();
+      if (typeof window.renderAdminRent === 'function') window.renderAdminRent();
+      if (typeof window.updatePublicContentVisibility === 'function') window.updatePublicContentVisibility();
+
+      // Update live 4-stat bar below hero slider
+      const activeListingsEl = document.getElementById('statActiveListings');
+      const districtsEl = document.getElementById('statDistrictsServed');
+      const rentalEl = document.getElementById('statRentalMachines');
+      const networksEl = document.getElementById('statVerifiedNetworks');
+      const pList = Array.isArray(products) ? products : [];
+      const rList = Array.isArray(rentEquipment) ? rentEquipment : [];
+      const bList = Array.isArray(brands) ? brands : [];
+      const locs = new Set(
+        [...pList, ...rList]
+          .map((x) => (x && x.location ? String(x.location).trim().split(',')[0].toLowerCase() : ''))
+          .filter(Boolean)
+      );
+      if (activeListingsEl) activeListingsEl.textContent = String(pList.length);
+      if (districtsEl) districtsEl.textContent = String(locs.size || (pList.length || rList.length ? 1 : 0));
+      if (rentalEl) rentalEl.textContent = String(rList.length);
+      if (networksEl) networksEl.textContent = String(bList.length || (typeof window.getBrands === 'function' ? window.getBrands().length : 0));
+
       if (typeof window.updateHeroStats === 'function') window.updateHeroStats();
       if (typeof window.animateStatNumbers === 'function') window.animateStatNumbers();
     });

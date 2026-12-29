@@ -513,24 +513,79 @@ app.get('/api/blogs', async (_req, res) => {
   res.json(data || []);
 });
 
+function mapCommonFields(body) {
+  const src = { ...(body || {}) };
+  const renameMap = {
+    minDays: 'min_days',
+    ownerName: 'owner_name',
+    ownerPhone: 'owner_phone',
+    ownerEmail: 'owner_email',
+    listingType: 'listing_type',
+    sellerRole: 'seller_role',
+    sellerId: 'seller_id',
+    longDesc: 'body',
+    sortOrder: 'sort_order',
+  };
+  for (const [camel, snake] of Object.entries(renameMap)) {
+    if (src[camel] !== undefined && src[snake] === undefined) {
+      src[snake] = src[camel];
+    }
+    delete src[camel];
+  }
+  delete src._syncedToSupabase;
+  delete src.id;
+  delete src.created_at;
+  delete src.createdAt;
+  delete src.updatedAt;
+  delete src.updated_at;
+  return src;
+}
+
+async function safeInsert(client, table, rawPayload) {
+  const payload = mapCommonFields(rawPayload);
+  for (let attempt = 0; attempt < 12; attempt++) {
+    const { data, error } = await client.from(table).insert(payload).select().single();
+    if (!error) return { data, error: null };
+    const m = String(error.message || '').match(/Could not find the '([^']+)' column/);
+    if (m && m[1] && m[1] in payload) {
+      console.warn(`[safeInsert:${table}] Dropping unknown column '${m[1]}'`);
+      delete payload[m[1]];
+      continue;
+    }
+    return { data: null, error };
+  }
+  return { data: null, error: { message: `Too many unknown columns for ${table}` } };
+}
+
+async function safeUpdate(client, table, id, rawPayload) {
+  const payload = mapCommonFields(rawPayload);
+  for (let attempt = 0; attempt < 12; attempt++) {
+    const { data, error } = await client.from(table).update(payload).eq('id', id).select().single();
+    if (!error) return { data, error: null };
+    const m = String(error.message || '').match(/Could not find the '([^']+)' column/);
+    if (m && m[1] && m[1] in payload) {
+      console.warn(`[safeUpdate:${table}] Dropping unknown column '${m[1]}'`);
+      delete payload[m[1]];
+      continue;
+    }
+    return { data: null, error };
+  }
+  return { data: null, error: { message: `Too many unknown columns for ${table}` } };
+}
+
 app.post('/api/blogs', authenticateToken, async (req, res) => {
   const client = req.user.supabaseToken ? createScopedClient(req.user.supabaseToken) : supabase;
-  const { title, topic, date, desc, image } = req.body || {};
-  const { data, error } = await client
-    .from('blogs')
-    .insert({ title, topic, date: date || new Date().toISOString().slice(0, 10), desc, image })
-    .select()
-    .single();
+  const raw = { ...(req.body || {}) };
+  if (!raw.date) raw.date = new Date().toISOString().slice(0, 10);
+  raw.author_id = req.user.id;
+  const { data, error } = await safeInsert(client, 'blogs', raw);
   if (error) return res.status(400).json({ error: error.message });
   res.status(201).json(data);
 });
 
 app.put('/api/blogs/:id', authenticateToken, async (req, res) => {
   const client = req.user.supabaseToken ? createScopedClient(req.user.supabaseToken) : supabase;
-  const payload = { ...req.body };
-  delete payload.id;
-  delete payload.created_at;
-  const { data, error } = await client.from('blogs').update(payload).eq('id', req.params.id).select().single();
+  const { data, error } = await safeUpdate(client, 'blogs', req.params.id, req.body || {});
   if (error) return res.status(400).json({ error: error.message });
   res.json(data);
 });
@@ -550,16 +605,14 @@ app.get('/api/brands', async (_req, res) => {
 
 app.post('/api/brands', authenticateToken, async (req, res) => {
   const client = req.user.supabaseToken ? createScopedClient(req.user.supabaseToken) : supabase;
-  const { data, error } = await client.from('brands').insert(req.body).select().single();
+  const { data, error } = await safeInsert(client, 'brands', req.body || {});
   if (error) return res.status(400).json({ error: error.message });
   res.status(201).json(data);
 });
 
 app.put('/api/brands/:id', authenticateToken, async (req, res) => {
   const client = req.user.supabaseToken ? createScopedClient(req.user.supabaseToken) : supabase;
-  const payload = { ...req.body };
-  delete payload.id;
-  const { data, error } = await client.from('brands').update(payload).eq('id', req.params.id).select().single();
+  const { data, error } = await safeUpdate(client, 'brands', req.params.id, req.body || {});
   if (error) return res.status(400).json({ error: error.message });
   res.json(data);
 });
@@ -579,17 +632,14 @@ app.get('/api/videos', async (_req, res) => {
 
 app.post('/api/videos', authenticateToken, async (req, res) => {
   const client = req.user.supabaseToken ? createScopedClient(req.user.supabaseToken) : supabase;
-  const { data, error } = await client.from('videos').insert(req.body).select().single();
+  const { data, error } = await safeInsert(client, 'videos', req.body || {});
   if (error) return res.status(400).json({ error: error.message });
   res.status(201).json(data);
 });
 
 app.put('/api/videos/:id', authenticateToken, async (req, res) => {
   const client = req.user.supabaseToken ? createScopedClient(req.user.supabaseToken) : supabase;
-  const payload = { ...req.body };
-  delete payload.id;
-  delete payload.created_at;
-  const { data, error } = await client.from('videos').update(payload).eq('id', req.params.id).select().single();
+  const { data, error } = await safeUpdate(client, 'videos', req.params.id, req.body || {});
   if (error) return res.status(400).json({ error: error.message });
   res.json(data);
 });
@@ -609,18 +659,14 @@ app.get('/api/rent-equipment', async (_req, res) => {
 
 app.post('/api/rent-equipment', authenticateToken, async (req, res) => {
   const client = req.user.supabaseToken ? createScopedClient(req.user.supabaseToken) : supabase;
-  const { data, error } = await client.from('rent_equipment').insert({ ...req.body, owner_id: req.user.id }).select().single();
+  const { data, error } = await safeInsert(client, 'rent_equipment', { ...(req.body || {}), owner_id: req.user.id });
   if (error) return res.status(400).json({ error: error.message });
   res.status(201).json(data);
 });
 
 app.put('/api/rent-equipment/:id', authenticateToken, async (req, res) => {
   const client = req.user.supabaseToken ? createScopedClient(req.user.supabaseToken) : supabase;
-  const payload = { ...req.body };
-  delete payload.id;
-  delete payload.created_at;
-  delete payload.owner_id;
-  const { data, error } = await client.from('rent_equipment').update(payload).eq('id', req.params.id).select().single();
+  const { data, error } = await safeUpdate(client, 'rent_equipment', req.params.id, req.body || {});
   if (error) return res.status(400).json({ error: error.message });
   res.json(data);
 });
