@@ -388,15 +388,14 @@ app.post('/api/payments/esewa/sandbox', (req, res) => {
       <div class="amt"><span>Total Amount</span><strong>NPR ${String(total_amount).replace(/</g,'&lt;')}</strong></div>
       <div style="font-size:.75rem;color:#6b7280;margin-bottom:.75rem;">Merchant: <b>${String(product_code).replace(/</g,'&lt;')}</b> · Txn: <b>${String(transaction_uuid).replace(/</g,'&lt;')}</b></div>
       <label>eSewa ID</label>
-      <input id="esewaId" placeholder="Enter eSewa ID (e.g. 9806800002)" value="" />
+      <input id="esewaId" placeholder="Enter eSewa ID" autocomplete="off" value="" />
       <label>Password</label>
-      <input id="esewaPass" type="password" placeholder="Enter password" value="" />
+      <input id="esewaPass" type="password" placeholder="Enter password" autocomplete="off" value="" />
       <label>MPIN</label>
-      <input id="esewaMpin" placeholder="Enter MPIN" value="" />
+      <input id="esewaMpin" type="password" placeholder="Enter MPIN" autocomplete="off" value="" />
       <label>Token</label>
-      <input id="esewaToken" placeholder="Enter OTP Token" value="" />
-      <div class="hint">Test IDs: 9806800001–9806800005 · Pass: <b>${ESEWA_TEST_PASSWORD}</b> · MPIN: <b>${ESEWA_TEST_MPIN}</b> · Token: <b>${ESEWA_TEST_TOKEN}</b></div>
-      <div class="err" id="errBox">Invalid test credentials. Use a test eSewa ID (9806800001–9806800005) and password ${ESEWA_TEST_PASSWORD}.</div>
+      <input id="esewaToken" placeholder="Enter OTP Token" autocomplete="off" value="" />
+      <div class="err" id="errBox">Invalid eSewa credentials. Please check your ID, Password, MPIN, and Token.</div>
       <div class="btns">
         <button class="cancel" type="button" onclick="window.location.href='${String(failure_url).replace(/'/g, '')}'">Cancel</button>
         <button class="pay" type="button" onclick="completePay()">Pay NPR ${String(total_amount).replace(/</g,'&lt;')}</button>
@@ -440,7 +439,7 @@ app.post('/api/payments/esewa/sandbox/complete', (req, res) => {
   const validMpin = String(mpin || '').trim() === ESEWA_TEST_MPIN;
   const validToken = String(token || '').trim() === ESEWA_TEST_TOKEN;
   if (!validId || !validPass || !validMpin || !validToken) {
-    return res.status(401).json({ ok: false, error: 'Invalid test credentials. Check ID, Password, MPIN (1122), and Token (123456).' });
+    return res.status(401).json({ ok: false, error: 'Invalid eSewa credentials. Please check your ID, Password, MPIN, and Token.' });
   }
   const transaction_code = 'TEST' + String(Date.now()).slice(-6);
   const signed_field_names = 'transaction_code,status,total_amount,transaction_uuid,product_code,signed_field_names';
@@ -763,23 +762,37 @@ app.delete('/api/cart/:id', authenticateToken, async (req, res) => {
 app.get('/api/orders', authenticateToken, async (req, res) => {
   const client = req.user.supabaseToken ? createScopedClient(req.user.supabaseToken) : supabase;
   let query = client.from('orders').select('*').order('created_at', { ascending: false });
-  if (req.user.role === 'customer') {
+  const role = String(req.user.role || '').toLowerCase();
+  if (role === 'customer') {
     query = query.eq('buyer_id', req.user.id);
   }
   const { data, error } = await query;
   if (error) return res.status(500).json({ error: error.message });
-  res.json(data || []);
+  let rows = Array.isArray(data) ? data : [];
+  if (role !== 'superadmin' && role !== 'admin' && role !== 'customer') {
+    const uid = String(req.user.id || '');
+    const uname = String(req.user.name || '').trim().toLowerCase();
+    rows = rows.filter((o) => {
+      if (!o) return false;
+      if (uid && (String(o.buyer_id || '') === uid || String(o.seller_id || '') === uid)) return true;
+      if (uname && (String(o.buyer || '').trim().toLowerCase() === uname || String(o.seller || '').trim().toLowerCase() === uname)) return true;
+      if (!o.seller_id && role && String(o.seller_role || '').toLowerCase() === role) return true;
+      return false;
+    });
+  }
+  res.json(rows);
 });
 
 app.post('/api/orders', authenticateToken, async (req, res) => {
   const client = req.user.supabaseToken ? createScopedClient(req.user.supabaseToken) : supabase;
   const {
-    product, quantity, unit, price, total, buyer, buyer_role,
+    product, product_id, quantity, unit, price, total, buyer, buyer_role,
     buyer_phone, buyer_email, delivery_location,
-    seller, status, date, payment_method, payment_info
+    seller, seller_id, seller_role, status, date, payment_method, payment_info
   } = req.body || {};
   const payload = {
     product,
+    product_id: product_id || null,
     quantity,
     unit,
     price,
@@ -791,6 +804,8 @@ app.post('/api/orders', authenticateToken, async (req, res) => {
     buyer_email: buyer_email || '',
     delivery_location: delivery_location || '',
     seller: seller || 'Unknown',
+    seller_id: seller_id || null,
+    seller_role: seller_role || '',
     status: status || 'Pending',
     date: date || new Date().toISOString().slice(0, 10),
     payment_method: payment_method || 'cod',

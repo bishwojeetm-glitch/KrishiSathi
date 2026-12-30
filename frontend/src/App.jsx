@@ -70,24 +70,49 @@ async function syncSupabaseUserToState(session) {
   if (typeof window.saveState === 'function') window.saveState();
   if (typeof window.updateCartBadge === 'function') window.updateCartBadge();
 
-  // Hydrate orders from Supabase for authenticated user
-  apiRequest('/orders').then((orders) => {
+function normalizeOrderRow(o) {
+  if (!o) return o;
+  return {
+    ...o,
+    productId: o.productId || o.product_id || null,
+    buyerRole: o.buyerRole || o.buyer_role || '',
+    buyerId: o.buyerId || o.buyer_id || null,
+    buyerPhone: o.buyerPhone || o.buyer_phone || '',
+    buyerEmail: o.buyerEmail || o.buyer_email || '',
+    sellerId: o.sellerId || o.seller_id || null,
+    sellerRole: o.sellerRole || o.seller_role || '',
+    deliveryLocation: o.deliveryLocation || o.delivery_location || '',
+    paymentMethod: o.paymentMethod || o.payment_method || '',
+    paymentInfo: o.paymentInfo || o.payment_info || '',
+    createdAt: o.createdAt || o.created_at || '',
+  };
+}
+
+async function refreshOrdersFromServer() {
+  if (!localStorage.getItem(TOKEN_KEY) || !window.state) return [];
+  try {
+    const orders = await apiRequest('/orders');
     if (Array.isArray(orders) && window.state) {
-      window.state.orders = orders.map((o) => ({
-        ...o,
-        buyerRole: o.buyerRole || o.buyer_role || '',
-        buyerId: o.buyerId || o.buyer_id || null,
-        buyerPhone: o.buyerPhone || o.buyer_phone || '',
-        buyerEmail: o.buyerEmail || o.buyer_email || '',
-        deliveryLocation: o.deliveryLocation || o.delivery_location || '',
-        paymentMethod: o.paymentMethod || o.payment_method || '',
-        paymentInfo: o.paymentInfo || o.payment_info || '',
-        createdAt: o.createdAt || o.created_at || '',
-      }));
-      if (typeof window.renderOrders === 'function') window.renderOrders();
+      window.state.orders = orders.map(normalizeOrderRow);
+      if (typeof window.renderOrders === 'function' && document.querySelector('.view-container.active')?.id === 'view-orders') {
+        window.renderOrders();
+      }
+      if (typeof window.renderDashboard === 'function' && document.querySelector('.view-container.active')?.id === 'view-dashboard') {
+        window.renderDashboard();
+      }
       if (typeof window.saveState === 'function') window.saveState();
+      return window.state.orders;
     }
-  }).catch(() => {});
+  } catch (err) {
+    console.warn('Could not fetch orders from server:', err);
+  }
+  return [];
+}
+
+window.refreshOrdersFromServer = refreshOrdersFromServer;
+
+  // Hydrate orders from Supabase for authenticated user
+  refreshOrdersFromServer();
 
   const isSellerRole = !['customer', 'admin', 'superadmin'].includes(role);
   const isMissingSellerDetails = !profile.phone || !profile.location || !profile.business_name || !profile.reg_no;
@@ -154,6 +179,7 @@ export default function App() {
             if (typeof window.closeLoginModal === 'function') window.closeLoginModal();
             if (typeof window.enterDashboard === 'function') window.enterDashboard(res.user.role);
             if (typeof window.saveState === 'function') window.saveState();
+            if (typeof window.refreshOrdersFromServer === 'function') window.refreshOrdersFromServer();
             if (typeof window.showToast === 'function') window.showToast(`Welcome, ${res.user.name}!`);
           }
           return;
@@ -278,7 +304,7 @@ export default function App() {
             })))
           );
         }
-        if (Array.isArray(brands) && brands.length > 0) {
+        if (Array.isArray(brands)) {
           localStorage.setItem(
             window.KS_BRANDS_KEY || 'krishi_brands_v1',
             JSON.stringify(brands.map((b) => ({ ...b, _syncedToSupabase: true })))
@@ -286,7 +312,7 @@ export default function App() {
           if (typeof window.renderBrandSpotlight === 'function') window.renderBrandSpotlight();
           if (typeof window.renderBrandSpotlightEditor === 'function') window.renderBrandSpotlightEditor();
         }
-        if (Array.isArray(campaigns) && campaigns.length > 0) {
+        if (Array.isArray(campaigns)) {
           localStorage.setItem(
             window.ADS_KEY || 'krishi_ads_v2',
             JSON.stringify(campaigns.map((c) => ({ ...c, expiresAt: c.expiresAt || c.expires_at || '', _syncedToSupabase: true })))

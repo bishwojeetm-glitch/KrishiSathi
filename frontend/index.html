@@ -11735,6 +11735,7 @@
                     break;
                 case 'orders':
                     renderOrders();
+                    if (typeof window.refreshOrdersFromServer === 'function') window.refreshOrdersFromServer();
                     break;
                 case 'advisors':
                     renderAdvisors();
@@ -11896,19 +11897,31 @@
                 `;
 
             let stats = [];
+            const myUid = (state.user && state.user.id) ? String(state.user.id) : '';
+            const myUNameLc = ((state.user && state.user.name) || '').trim().toLowerCase();
             if (role === 'farmer') {
+                const farmerOrdersCount = state.orders.filter(o => {
+                    const sId = String(o.sellerId || o.seller_id || '');
+                    const bId = String(o.buyerId || o.buyer_id || '');
+                    const sName = String(o.seller || '').trim().toLowerCase();
+                    const sRole = String(o.sellerRole || o.seller_role || '').toLowerCase();
+                    return (myUid && (sId === myUid || bId === myUid)) || (myUNameLc && sName === myUNameLc) || sName === 'farmer' || sRole === 'farmer' || o.status === 'negotiating';
+                }).length;
                 stats = [
-                    { icon: 'green', label: 'My Products', value: state.products.filter(p => p.seller === 'Farmer' && p
-                            .status !== 'archived').length },
-                    { icon: 'blue', label: 'Orders', value: state.orders.length },
+                    { icon: 'green', label: 'My Products', value: state.products.filter(p => (p.seller === 'Farmer' || (myUid && String(p.sellerId || p.seller_id || '') === myUid)) && p.status !== 'archived').length },
+                    { icon: 'blue', label: 'Orders', value: farmerOrdersCount },
                     { icon: 'purple', label: 'Calendar Events', value: state.calendarEvents.length },
                 ];
             } else if (role === 'customer') {
+                const myOrdersCount = state.orders.filter(o => {
+                    const bId = String(o.buyerId || o.buyer_id || '');
+                    const bRole = String(o.buyerRole || o.buyer_role || '').toLowerCase();
+                    const bName = String(o.buyer || '').trim().toLowerCase();
+                    return (myUid && bId === myUid) || (myUNameLc && bName === myUNameLc) || (bRole === 'customer' && (!myUid || !bId)) || bName === 'customer';
+                }).length;
                 stats = [
-                    { icon: 'green', label: 'Products Available', value: state.products.filter(p => p.status !== 'archived' && p.status !== 'hidden')
-                            .length },
-                    { icon: 'blue', label: 'My Orders', value: state.orders.filter(o => o.buyerRole === 'customer')
-                            .length },
+                    { icon: 'green', label: 'Products Available', value: state.products.filter(p => p.status !== 'archived' && p.status !== 'hidden').length },
+                    { icon: 'blue', label: 'My Orders', value: myOrdersCount },
                     { icon: 'orange', label: 'Cart Items', value: getCartCount() },
                 ];
             } else if (role === 'dealer') {
@@ -13026,16 +13039,44 @@
             const container = $('#ordersList');
             let orders = state.orders;
             const role = state.role;
-            const myName = state.user.name;
+            const myName = (state.user && state.user.name) || '';
+            const myId = (state.user && state.user.id) ? String(state.user.id) : '';
+            const myNameLc = myName.trim().toLowerCase();
             if (role === 'dealer') {
-                orders = orders.filter(o => o.buyerRole === 'dealer' || o.buyer === myName || o.buyer === 'Dealer' || o.seller === myName || o.seller === 'Dealer' || o.sellerRole === 'dealer');
+                orders = orders.filter(o => {
+                    const bId = String(o.buyerId || o.buyer_id || '');
+                    const sId = String(o.sellerId || o.seller_id || '');
+                    const bRole = String(o.buyerRole || o.buyer_role || '').toLowerCase();
+                    const sRole = String(o.sellerRole || o.seller_role || '').toLowerCase();
+                    const bName = String(o.buyer || '').trim().toLowerCase();
+                    const sName = String(o.seller || '').trim().toLowerCase();
+                    return (myId && (bId === myId || sId === myId)) ||
+                        bRole === 'dealer' || sRole === 'dealer' ||
+                        (myNameLc && (bName === myNameLc || sName === myNameLc)) ||
+                        bName === 'dealer' || sName === 'dealer';
+                });
             } else if (role === 'customer') {
-                orders = orders.filter(o => o.buyerRole === 'customer' || o.buyer === myName || o.buyer === 'Customer');
+                orders = orders.filter(o => {
+                    const bId = String(o.buyerId || o.buyer_id || '');
+                    const bRole = String(o.buyerRole || o.buyer_role || '').toLowerCase();
+                    const bName = String(o.buyer || '').trim().toLowerCase();
+                    return (myId && bId === myId) ||
+                        (myNameLc && bName === myNameLc) ||
+                        (bRole === 'customer' && (!myId || !bId)) ||
+                        bName === 'customer';
+                });
             } else if (role === 'farmer') {
-                orders = orders.filter(o =>
-                    o.seller === 'Farmer' || o.seller === myName || o.sellerRole === 'farmer' || o.status === 'negotiating' ||
-                    o.buyer === 'Farmer' || o.buyer === myName
-                );
+                orders = orders.filter(o => {
+                    const bId = String(o.buyerId || o.buyer_id || '');
+                    const sId = String(o.sellerId || o.seller_id || '');
+                    const sRole = String(o.sellerRole || o.seller_role || '').toLowerCase();
+                    const bName = String(o.buyer || '').trim().toLowerCase();
+                    const sName = String(o.seller || '').trim().toLowerCase();
+                    return (myId && (sId === myId || bId === myId)) ||
+                        (myNameLc && (sName === myNameLc || bName === myNameLc)) ||
+                        sName === 'farmer' || bName === 'farmer' ||
+                        sRole === 'farmer' || o.status === 'negotiating';
+                });
             }
             if (orders.length === 0) {
                 container.innerHTML =
@@ -15127,6 +15168,8 @@
         // CHECKOUT
         // ============================================================
         function renderCheckout() {
+            const placeBtn = document.getElementById('placeOrderBtn');
+            if (placeBtn) placeBtn.disabled = false;
             const summary = document.getElementById('checkoutSummary');
             const totalEl = document.getElementById('checkoutTotal');
             let html = '';
@@ -15158,9 +15201,12 @@
             if (!container) return;
             if (method === 'esewa') {
                 container.innerHTML =
-                    '<div style="background:rgba(96,187,70,0.1);padding:0.65rem 0.85rem;border-radius:var(--radius-sm);border:1px solid rgba(96,187,70,0.35);display:flex;align-items:center;gap:0.55rem;">' +
-                    '<i class="ph ph-wallet" style="color:#60BB46;font-size:1.35rem;"></i>' +
-                    '<div style="font-size:0.8rem;line-height:1.35;"><strong>Pay securely with eSewa ePay v2</strong><br><span style="color:var(--text-muted);">You will be redirected to eSewa to complete payment (Sandbox test mode enabled).</span></div>' +
+                    '<div role="button" tabindex="0" onclick="document.getElementById(\'placeOrderBtn\')?.click()" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();document.getElementById(\'placeOrderBtn\')?.click();}" style="background:rgba(96,187,70,0.12);padding:0.75rem 0.9rem;border-radius:var(--radius-sm);border:1.5px solid rgba(96,187,70,0.5);display:flex;align-items:center;justify-content:space-between;gap:0.65rem;cursor:pointer;transition:background 0.2s ease,transform 0.15s ease;">' +
+                    '<div style="display:flex;align-items:center;gap:0.55rem;">' +
+                    '<i class="ph ph-wallet" style="color:#60BB46;font-size:1.45rem;"></i>' +
+                    '<div style="font-size:0.8rem;line-height:1.35;"><strong>Pay securely with eSewa ePay v2</strong><br><span style="color:var(--text-muted);">Click here or Place Order to open the eSewa payment page.</span></div>' +
+                    '</div>' +
+                    '<i class="ph ph-arrow-right" style="color:#60BB46;font-size:1.15rem;flex-shrink:0;"></i>' +
                     '</div>';
             } else {
                 container.innerHTML =
@@ -15207,8 +15253,8 @@
                     buyerEmail: buyerEmail,
                     deliveryLocation: delLoc,
                     seller: p.seller || 'Unknown',
-                    sellerId: p.sellerId || null,
-                    sellerRole: p.sellerRole || '',
+                    sellerId: p.sellerId || p.seller_id || null,
+                    sellerRole: p.sellerRole || p.seller_role || '',
                     status: status || 'paid',
                     date: now.toISOString().slice(0, 10),
                     dateTime: now.toLocaleString(),
@@ -15227,6 +15273,7 @@
                         headers: headers,
                         body: JSON.stringify({
                             product: p.name,
+                            product_id: p.id,
                             quantity: item.quantity,
                             unit: p.unit,
                             price: p.price,
@@ -15237,6 +15284,8 @@
                             buyer_email: buyerEmail,
                             delivery_location: delLoc,
                             seller: p.seller || 'Unknown',
+                            seller_id: p.sellerId || p.seller_id || null,
+                            seller_role: p.sellerRole || p.seller_role || '',
                             status: status || 'paid',
                             date: now.toISOString().slice(0, 10),
                             payment_method: method,
@@ -15253,6 +15302,7 @@
                                 localOrder.id = data.id;
                                 saveState();
                             }
+                            if (typeof window.refreshOrdersFromServer === 'function') window.refreshOrdersFromServer();
                         });
                     }).catch(function (err) {
                         console.error('Order DB sync error:', err);
@@ -19109,12 +19159,7 @@ const account = {
         window.KS_BRANDS_KEY = 'krishi_brands_v1';
         window.KS_BRANDS_DISMISSED_KEY = 'krishi_brands_defaults_dismissed_v1';
         window.KS_BRAND_PLACEMENT_KEY = 'krishi_brand_placement_v1';
-        window.DEFAULT_BRANDS = [
-            { id: 1, name: 'Nepal Seeds Co.', tag: 'Certified seeds', image: 'https://images.unsplash.com/photo-1464226184884-fa280b87c399?w=200&q=80', linkCat: 'Seeds', isDefault: true },
-            { id: 2, name: 'GreenGrow Fertilizers', tag: 'NPK & organic', image: 'https://images.unsplash.com/photo-1416879595882-3373a0480b5b?w=200&q=80', linkCat: 'Fertilizers', isDefault: true },
-            { id: 3, name: 'Himalayan Tools', tag: 'Farm machinery', image: 'https://images.unsplash.com/photo-1581091226825-a6a2a5aee158?w=200&q=80', linkCat: 'Machinery & Tools', isDefault: true },
-            { id: 4, name: 'Organic Nepal', tag: 'Pesticides & IPM', image: 'https://images.unsplash.com/photo-1625246333195-78d9c38ad449?w=200&q=80', linkCat: 'Pesticides', isDefault: true }
-        ];
+        window.DEFAULT_BRANDS = [];
         window.loadDismissedDefaultBrandIds = function() {
             try {
                 const raw = localStorage.getItem(window.KS_BRANDS_DISMISSED_KEY);
